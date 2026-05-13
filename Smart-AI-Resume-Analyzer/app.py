@@ -1,9 +1,10 @@
-﻿"""
+"""
 Smart Resume AI - Main Application
 """
 import time
+import re
 from PIL import Image
-from jobs.job_search import render_job_search
+
 from datetime import datetime
 from ui_components import (
     apply_modern_styles, hero_section, feature_card,
@@ -20,7 +21,7 @@ import plotly.graph_objects as go
 from streamlit_lottie import st_lottie
 import requests
 
-from config.courses import COURSES_BY_CATEGORY, RESUME_VIDEOS, INTERVIEW_VIDEOS, get_courses_for_role, get_category_for_role
+from config.courses import COURSES_BY_CATEGORY, RESUME_VIDEOS, get_courses_for_role, get_category_for_role
 from config.job_roles import JOB_ROLES
 from config.database import (
     get_database_connection, save_resume_data, save_analysis_data,
@@ -41,7 +42,7 @@ import datetime
 # Set page config at the very beginning
 st.set_page_config(
     page_title="Lexicon : Smart AI Resume Analyzer",
-    page_icon="🚀",
+    page_icon="logo_colored.png",
     layout="wide"
 )
 
@@ -83,7 +84,6 @@ class ResumeApp:
             "Home": self.render_home,
             "Resume Analyzer": self.render_analyzer,
             "Resume Builder": self.render_builder,
-            # "Job Search": self.render_job_search,
         }
 
 
@@ -230,17 +230,35 @@ class ResumeApp:
         return False
 
     def render_builder(self):
-        st.title("Resume Builder 📝")
-        st.write("Create your professional resume")
+        st.markdown(
+            '''
+            <div class="animate-fade-in" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 2rem; padding: 1rem 0;">
+                <h1 style="margin-bottom: 0.2rem; text-align: center;">Resume Builder 📝</h1>
+                <p style="margin-top: 0; font-size: 1.1rem; color: #B0B8C4; text-align: center; transform: translateX(-1.5rem);">
+                    Create your professional resume
+                </p>
+            </div>
+            ''',
+            unsafe_allow_html=True
+        )
 
         # Template selection
         template_options = ["Modern", "Professional", "Minimal", "Creative"]
         selected_template = st.selectbox(
-    "Select Resume Template", template_options)
-        st.success(f"🎨 Currently using: {selected_template} Template")
+            "Select Resume Template", template_options)
+        
+        st.markdown(f"""
+        <div class="glass-card" style="padding: 1rem; margin-top: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-palette" style="color: var(--primary); font-size: 1.2rem;"></i>
+            <span style="color: var(--text-primary); font-weight: 500;">Currently using: {selected_template} Template</span>
+        </div>
+        """, unsafe_allow_html=True)
 
         # Personal Information
-        st.subheader("Personal Information")
+        st.markdown("""
+        <h3 style='text-align: center; margin-bottom: 10px; padding-bottom: 0;'>Personal Information</h3>
+        <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+        """, unsafe_allow_html=True)
 
         col1, col2 = st.columns(2)
         with col1:
@@ -284,12 +302,18 @@ class ResumeApp:
         }
 
         # Professional Summary
-        st.subheader("Professional Summary")
+        st.markdown("""
+        <h3 style='text-align: center; margin-bottom: 10px; padding-bottom: 0;'>Professional Summary</h3>
+        <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+        """, unsafe_allow_html=True)
         summary = st.text_area("Professional Summary", value=st.session_state.form_data.get('summary', ''), height=150,
                              help="Write a brief summary highlighting your key skills and experience")
 
         # Experience Section
-        st.subheader("Work Experience")
+        st.markdown("""
+        <h3 style='text-align: center; margin-bottom: 10px; padding-bottom: 0;'>Work Experience</h3>
+        <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+        """, unsafe_allow_html=True)
         if 'experiences' not in st.session_state.form_data:
             st.session_state.form_data['experiences'] = []
 
@@ -357,7 +381,10 @@ class ResumeApp:
                     st.rerun()
 
         # Projects Section
-        st.subheader("Projects")
+        st.markdown("""
+        <h3 style='text-align: center; margin-bottom: 10px; padding-bottom: 0;'>Projects</h3>
+        <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+        """, unsafe_allow_html=True)
         if 'projects' not in st.session_state.form_data:
             st.session_state.form_data['projects'] = []
 
@@ -420,7 +447,10 @@ class ResumeApp:
                     st.rerun()
 
         # Education Section
-        st.subheader("Education")
+        st.markdown("""
+        <h3 style='text-align: center; margin-bottom: 10px; padding-bottom: 0;'>Education</h3>
+        <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+        """, unsafe_allow_html=True)
         if 'education' not in st.session_state.form_data:
             st.session_state.form_data['education'] = []
 
@@ -480,7 +510,10 @@ class ResumeApp:
                     st.rerun()
 
         # Skills Section
-        st.subheader("Skills")
+        st.markdown("""
+        <h3 style='text-align: center; margin-bottom: 10px; padding-bottom: 0;'>Skills</h3>
+        <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+        """, unsafe_allow_html=True)
         if 'skills_categories' not in st.session_state.form_data:
             st.session_state.form_data['skills_categories'] = {
                 'technical': [],
@@ -530,7 +563,11 @@ class ResumeApp:
         })
 
         # Generate Resume button
-        if st.button("Generate Resume", icon=":material/description:", type="primary", key="generate_resume_btn"):
+        col1, col2, col3 = st.columns([1, 1, 1])
+        with col2:
+            generate_clicked = st.button("Generate Resume", icon=":material/description:", type="primary", key="generate_resume_btn", use_container_width=True)
+            
+        if generate_clicked:
             print("Validating form data...")
             print(f"Session state form data: {st.session_state.form_data}")
             print(f"Email input value: {st.session_state.get('email_input', '')}")
@@ -587,15 +624,11 @@ class ResumeApp:
                             # Offer the resume for download
                             st.success("✅ Resume generated successfully!")
 
-                            # Show snowflake effect
-                            st.snow()
-
                             st.download_button(
                                 label="Download Resume 📥",
                                 data=resume_buffer,
                                 file_name=f"{current_name.replace(' ', '_')}_resume.docx",
-                                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                on_click=lambda: st.balloons()
+                                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                             )
                         except Exception as db_error:
                             print(f"Warning: Failed to save to database: {str(db_error)}")
@@ -603,15 +636,11 @@ class ResumeApp:
                             st.warning(
                                 "⚠️ Resume generated but couldn't be saved to database")
                             
-                            # Show balloons effect
-                            st.balloons()
-
                             st.download_button(
                                 label="Download Resume 📥",
                                 data=resume_buffer,
                                 file_name=f"{current_name.replace(' ', '_')}_resume.docx",
-                                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                on_click=lambda: st.balloons()
+                                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                             )
                     else:
                         st.error(
@@ -633,10 +662,16 @@ class ResumeApp:
         """Render the resume analyzer page"""
         apply_modern_styles()
 
-        # Page Header
-        page_header(
-            "Resume Analyzer",
-            "Get instant AI-powered feedback to optimize your resume"
+        st.markdown(
+            '''
+            <div class="animate-fade-in" style="text-align: center; margin-bottom: 2rem; padding-top: 0;">
+                <h1 style="margin-top: 0; margin-bottom: 1rem;">Lexicon : Smart AI Resume Analyzer</h1>
+                <p style="max-width: 800px; margin: 0 auto; font-size: 1.1rem; color: #B0B8C4;">
+                    Transform your career with AI-powered resume analysis and building. Get personalized insights and create professional resumes that stand out.
+                </p>
+            </div>
+            ''',
+            unsafe_allow_html=True
         )
 
         # Create tabs for Normal Analyzer and AI Analyzer
@@ -645,22 +680,28 @@ class ResumeApp:
         with analyzer_tabs[0]:
             # Job Role Selection
             categories = list(self.job_roles.keys())
-            selected_category = st.selectbox(
-    "Job Category", categories, key="standard_category")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                selected_category = st.selectbox("Target Industry", categories, key="standard_category")
 
-            roles = list(self.job_roles[selected_category].keys())
-            selected_role = st.selectbox(
-    "Specific Role", roles, key="standard_role")
+            with col2:
+                roles = list(self.job_roles[selected_category].keys())
+                selected_role = st.selectbox("Target Role", roles, key="standard_role")
 
             role_info = self.job_roles[selected_category][selected_role]
 
             # Display role information
             st.markdown(f"""
-            <div style='background-color: #1e1e1e; padding: 20px; border-radius: 10px; margin: 10px 0;'>
-                <h3>{selected_role}</h3>
-                <p>{role_info['description']}</p>
-                <h4>Required Skills:</h4>
-                <p>{', '.join(role_info['required_skills'])}</p>
+            <div style='display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 10px 0;'>
+                <div class='glass-card' style='margin: 0; height: 100%; border-radius: 24px;'>
+                    <h3 style='color: var(--primary); margin-bottom: 0.5rem; margin-top: 0;'>{selected_role}</h3>
+                    <p style='margin-bottom: 0;'>{role_info['description']}</p>
+                </div>
+                <div class='glass-card' style='margin: 0; height: 100%; border-radius: 24px;'>
+                    <h4 style='color: var(--text-primary); margin-bottom: 0.5rem; margin-top: 0;'>Required Skills:</h4>
+                    <p style='color: var(--text-secondary); margin-bottom: 0;'>{', '.join(role_info['required_skills'])}</p>
+                </div>
             </div>
             """, unsafe_allow_html=True)
 
@@ -762,9 +803,6 @@ class ResumeApp:
                             st.error(analysis['error'])
                             return
 
-                        # Show snowflake effect
-                        st.snow()
-
                         # Save resume data to database
                         resume_data = {
                             'personal_info': {
@@ -800,7 +838,12 @@ class ResumeApp:
                                 'recommendations': ','.join(analysis['suggestions'])
                             }
                             save_analysis_data(resume_id, analysis_data)
-                            st.success("Resume data saved successfully!")
+                            st.markdown("""
+                            <div style="background: rgba(46, 134, 222, 0.1); border: 1px solid rgba(46, 134, 222, 0.2); border-radius: 8px; padding: 12px 16px; margin: 10px 0; display: flex; align-items: center;">
+                                <i class="fas fa-check-circle" style="color: #2ecc71; margin-right: 10px; font-size: 1.1rem;"></i>
+                                <span style="color: var(--text-primary);">Resume data saved successfully!</span>
+                            </div>
+                            """, unsafe_allow_html=True)
                         except Exception as e:
                             st.error(f"Error saving to database: {str(e)}")
                             print(f"Database error: {e}")
@@ -812,245 +855,253 @@ class ResumeApp:
                                 "Please upload a proper resume for ATS analysis.")
                             return
                         # Display results in a modern card layout
-                    col1, col2 = st.columns(2)
+                    with st.container(key="report_wrapper"):
+                        col1, col2 = st.columns(2)
 
-                    with col1:
-                        # ATS Score Card with circular progress
-                        st.markdown("""
-                        <div class="feature-card">
-                            <h2>ATS Score</h2>
-                            <div style="position: relative; width: 150px; height: 150px; margin: 0 auto;">
-                                <div style="
-                                    position: absolute;
-                                    width: 150px;
-                                    height: 150px;
-                                    border-radius: 50%;
-                                    background: conic-gradient(
-                                        #4CAF50 0% {score}%,
-                                        #2c2c2c {score}% 100%
-                                    );
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                ">
-                                    <div style="
-                                        width: 120px;
-                                        height: 120px;
-                                        background: #1a1a1a;
-                                        border-radius: 50%;
-                                        display: flex;
-                                        align-items: center;
-                                        justify-content: center;
-                                        font-size: 24px;
-                                        font-weight: bold;
-                                        color: {color};
-                                    ">
-                                        {score}
+                        with col1:
+                            with st.container(key="inner_card_ats"):
+                                # ATS Score Card with circular progress
+                                st.markdown("""
+                                <div style="margin-bottom: 2rem;">
+                                    <h2 style="margin-bottom: 10px; padding-bottom: 0;">ATS Compatibility Score</h2>
+                                    <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+                                    <div style="position: relative; width: 150px; height: 150px; margin: 0 auto;">
+                                        <div style="
+                                            position: absolute;
+                                            width: 150px;
+                                            height: 150px;
+                                            border-radius: 50%;
+                                            background: conic-gradient(
+                                                var(--primary) 0% {score}%,
+                                                #2c2c2c {score}% 100%
+                                            );
+                                            display: flex;
+                                            align-items: center;
+                                            justify-content: center;
+                                        ">
+                                            <div style="
+                                                width: 120px;
+                                                height: 120px;
+                                                background: #1a1a1a;
+                                                border-radius: 50%;
+                                                display: flex;
+                                                align-items: center;
+                                                justify-content: center;
+                                                font-size: 24px;
+                                                font-weight: bold;
+                                                color: {color};
+                                            ">
+                                                {score}
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                            <div style="text-align: center; margin-top: 10px;">
-                                <span style="
-                                    font-size: 1.2em;
-                                    color: {color};
-                                    font-weight: bold;
-                                ">
-                                    {status}
-                                </span>
-                            </div>
-                        """.format(
-                            score=analysis['ats_score'],
-                            color='#4CAF50' if analysis['ats_score'] >= 80 else '#FFA500' if analysis[
-                                'ats_score'] >= 60 else '#FF4444',
-                            status='Excellent' if analysis['ats_score'] >= 80 else 'Good' if analysis[
-                                'ats_score'] >= 60 else 'Needs Improvement'
-                        ), unsafe_allow_html=True)
+                                    <div style="text-align: center; margin-top: 10px;">
+                                        <span style="
+                                            font-size: 1.2em;
+                                            color: {color};
+                                            font-weight: bold;
+                                        ">
+                                            {status}
+                                        </span>
+                                    </div>
+                                """.format(
+                                    score=analysis['ats_score'],
+                                    color='var(--text-primary)',
+                                    status='Excellent' if analysis['ats_score'] >= 80 else 'Good' if analysis[
+                                        'ats_score'] >= 60 else 'Needs Improvement'
+                                ), unsafe_allow_html=True)
+    
+                                st.markdown("</div>", unsafe_allow_html=True)
 
-                        st.markdown("</div>", unsafe_allow_html=True)
+                            # self.display_analysis_results(analysis_results)
 
-                        # self.display_analysis_results(analysis_results)
-
-                        # Skills Match Card
-                        st.markdown("""
-                        <div class="feature-card">
-                            <h2>Skills Match</h2>
-                        """, unsafe_allow_html=True)
-
-                        st.metric(
-                            "Keyword Match", f"{int(analysis.get('keyword_match', {}).get('score', 0))}%")
-
-                        if analysis['keyword_match']['missing_skills']:
-                            st.markdown("#### Missing Skills:")
-                            for skill in analysis['keyword_match']['missing_skills']:
-                                st.markdown(f"- {skill}")
-
-                        st.markdown("</div>", unsafe_allow_html=True)
-
-                    with col2:
-                        # Format Score Card
-                        st.markdown("""
-                        <div class="feature-card">
-                            <h2>Format Analysis</h2>
-                        """, unsafe_allow_html=True)
-
-                        st.metric("Format Score",
-                                  f"{int(analysis.get('format_score', 0))}%")
-                        st.metric("Section Score",
-                                  f"{int(analysis.get('section_score', 0))}%")
-
-                        st.markdown("</div>", unsafe_allow_html=True)
-
-                        # Suggestions Card with improved UI
-                        st.markdown("""
-                        <div class="feature-card">
-                            <h2>📋 Resume Improvement Suggestions</h2>
-                        """, unsafe_allow_html=True)
-
-                            # Contact Section
-                        if analysis.get('contact_suggestions'):
+                            with st.container(key="inner_card_skills"):
+                                # Skills Match Card
                                 st.markdown("""
-                                <div style='background-color: #1e1e1e; padding: 15px; border-radius: 10px; margin: 10px 0;'>
-                                    <h3 style='color: #4CAF50; margin-bottom: 10px;'>📞 Contact Information</h3>
-                                    <ul style='list-style-type: none; padding-left: 0;'>
+                                <div style="margin-bottom: 2rem;">
+                                    <h2 style="margin-bottom: 10px; padding-bottom: 0;">Skills Alignment</h2>
+                                    <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
                                 """, unsafe_allow_html=True)
-                                for suggestion in analysis.get(
-                                    'contact_suggestions', []):
-                                    st.markdown(
-    f"<li style='margin-bottom: 8px;'>✓ {suggestion}</li>",
-     unsafe_allow_html=True)
-                                st.markdown(
-    "</ul></div>", unsafe_allow_html=True)
-
-                            # Summary Section
-                        if analysis.get('summary_suggestions'):
-                                st.markdown("""
-                                <div style='background-color: #1e1e1e; padding: 15px; border-radius: 10px; margin: 10px 0;'>
-                                    <h3 style='color: #4CAF50; margin-bottom: 10px;'>📝 Professional Summary</h3>
-                                    <ul style='list-style-type: none; padding-left: 0;'>
-                                """, unsafe_allow_html=True)
-                                for suggestion in analysis.get(
-                                    'summary_suggestions', []):
-                                    st.markdown(
-    f"<li style='margin-bottom: 8px;'>✓ {suggestion}</li>",
-     unsafe_allow_html=True)
-                                st.markdown(
-    "</ul></div>", unsafe_allow_html=True)
-
-                            # Skills Section
-                        if analysis.get(
-                            'skills_suggestions') or analysis['keyword_match']['missing_skills']:
-                                st.markdown("""
-                                <div style='background-color: #1e1e1e; padding: 15px; border-radius: 10px; margin: 10px 0;'>
-                                    <h3 style='color: #4CAF50; margin-bottom: 10px;'>🎯 Skills</h3>
-                                    <ul style='list-style-type: none; padding-left: 0;'>
-                                """, unsafe_allow_html=True)
-                                for suggestion in analysis.get(
-                                    'skills_suggestions', []):
-                                    st.markdown(
-    f"<li style='margin-bottom: 8px;'>✓ {suggestion}</li>",
-     unsafe_allow_html=True)
+    
+                                st.metric(
+                                    "Keyword Match", f"{int(analysis.get('keyword_match', {}).get('score', 0))}%")
+    
                                 if analysis['keyword_match']['missing_skills']:
-                                    st.markdown(
-    "<li style='margin-bottom: 8px;'>✓ Consider adding these relevant skills:</li>",
-     unsafe_allow_html=True)
+                                    st.markdown("#### Missing Skills:")
                                     for skill in analysis['keyword_match']['missing_skills']:
-                                        st.markdown(
-    f"<li style='margin-left: 20px; margin-bottom: 4px;'>• {skill}</li>",
-     unsafe_allow_html=True)
-                                st.markdown(
-    "</ul></div>", unsafe_allow_html=True)
+                                        st.markdown(f"- {skill}")
+    
+                                st.markdown("</div>", unsafe_allow_html=True)
 
-                            # Experience Section
-                        if analysis.get('experience_suggestions'):
+                            with st.container(key="inner_card_recommended_keywords"):
+                                # Recommended Keywords Card
                                 st.markdown("""
-                                <div style='background-color: #1e1e1e; padding: 15px; border-radius: 10px; margin: 10px 0;'>
-                                    <h3 style='color: #4CAF50; margin-bottom: 10px;'>💼 Work Experience</h3>
-                                    <ul style='list-style-type: none; padding-left: 0;'>
+                                <div style="margin-bottom: 2rem;">
+                                    <h2 style="margin-bottom: 10px; padding-bottom: 0;">Recommended Keywords</h2>
+                                    <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
                                 """, unsafe_allow_html=True)
-                                for suggestion in analysis.get(
-                                    'experience_suggestions', []):
-                                    st.markdown(
-    f"<li style='margin-bottom: 8px;'>✓ {suggestion}</li>",
-     unsafe_allow_html=True)
-                                st.markdown(
-    "</ul></div>", unsafe_allow_html=True)
+                                
+                                recommended_missing = analysis.get('recommended_match', {}).get('missing_skills', [])
+                                if recommended_missing:
+                                    st.markdown("<p style='color: var(--text-secondary); margin-bottom: 15px;'>Boost your resume by including these high-impact role-specific keywords:</p>", unsafe_allow_html=True)
+                                    pills_html = "<div style='display: flex; flex-wrap: wrap; gap: 8px;'>"
+                                    for skill in recommended_missing[:12]:
+                                        pills_html += f"<span style='background: rgba(46, 134, 222, 0.15); color: #60A5FA; padding: 4px 12px; border-radius: 12px; font-size: 0.9em; border: 1px solid rgba(46, 134, 222, 0.3);'>{skill}</span>"
+                                    pills_html += "</div>"
+                                    st.markdown(pills_html, unsafe_allow_html=True)
+                                else:
+                                    st.markdown("<p style='color: #2ecc71;'><i class='fas fa-check-circle'></i> Great job! You have included all recommended keywords for this role.</p>", unsafe_allow_html=True)
+                                    
+                                st.markdown("</div>", unsafe_allow_html=True)
 
-                            # Education Section
-                        if analysis.get('education_suggestions'):
+                            with st.container(key="inner_card_readability"):
+                                readability = analysis.get('readability', {})
+                                level = readability.get('reading_level', 'Unknown')
+                                level_color = "#2ecc71" if level == "Professional" else ("#e74c3c" if level == "Too Complex" else "#f1c40f")
+                                
+                                pronouns_count = readability.get('pronouns_count', 0)
+                                
+                                if pronouns_count > 0:
+                                    tone_alert_html = f"""
+<div style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid #F59E0B; padding: 10px 15px; border-radius: 4px; margin-top: 5px;">
+<span style="color: #F59E0B; display: flex; align-items: center;">
+<i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
+<strong>Tone Alert:&nbsp;</strong> <span style="color: var(--text-secondary); margin-left: 5px;">Found {pronouns_count} first-person pronoun(s). Resumes should typically avoid words like "I", "me", "my".</span>
+</span>
+</div>
+"""
+                                else:
+                                    tone_alert_html = f"""
+<div style="background: rgba(46, 204, 113, 0.1); border-left: 4px solid #2ecc71; padding: 10px 15px; border-radius: 4px; margin-top: 5px;">
+<span style="color: #2ecc71; display: flex; align-items: center;">
+<i class="fas fa-check-circle" style="margin-right: 8px;"></i>
+<strong>Tone Check Passed:&nbsp;</strong> Excellent professional tone with no first-person pronouns detected.
+</span>
+</div>
+"""
+                                
+                                final_html = f"""
+<div style="margin-bottom: 2rem;">
+<h2 style="margin-bottom: 10px; padding-bottom: 0;">Readability & Tone</h2>
+<div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
+<div style="display: flex; flex-direction: column; gap: 15px;">
+<div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 8px;">
+<span style="color: var(--text-secondary);"><i class="fas fa-file-word" style="margin-right: 8px; color: var(--primary);"></i>Word Count</span>
+<span style="font-weight: bold; color: var(--text-primary);">{readability.get('word_count', 0)} words</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 10px 15px; border-radius: 8px;">
+<span style="color: var(--text-secondary);"><i class="fas fa-book-reader" style="margin-right: 8px; color: var(--primary);"></i>Reading Level</span>
+<span style="font-weight: bold; color: {level_color};">{level}</span>
+</div>
+{tone_alert_html}
+</div>
+</div>
+"""
+                                st.markdown(final_html, unsafe_allow_html=True)
+
+                        with col2:
+                            with st.container(key="inner_card_format"):
+                                # Format Score Card
                                 st.markdown("""
-                                <div style='background-color: #1e1e1e; padding: 15px; border-radius: 10px; margin: 10px 0;'>
-                                    <h3 style='color: #4CAF50; margin-bottom: 10px;'>🎓 Education</h3>
-                                    <ul style='list-style-type: none; padding-left: 0;'>
+                                <div style="margin-bottom: 2rem;">
+                                    <h2 style="margin-bottom: 10px; padding-bottom: 0;">Document Structure Analysis</h2>
+                                    <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
                                 """, unsafe_allow_html=True)
-                                for suggestion in analysis.get(
-                                    'education_suggestions', []):
-                                    st.markdown(
-    f"<li style='margin-bottom: 8px;'>✓ {suggestion}</li>",
-     unsafe_allow_html=True)
-                                st.markdown(
-    "</ul></div>", unsafe_allow_html=True)
+    
+                                st.metric("Format Score",
+                                          f"{int(analysis.get('format_score', 0))}%")
+                                st.metric("Section Score",
+                                          f"{int(analysis.get('section_score', 0))}%")
+    
+                                st.markdown("</div>", unsafe_allow_html=True)
 
-                            # General Formatting Suggestions
-                        if analysis.get('format_suggestions'):
+                            with st.container(key="inner_card_suggestions"):
+                                # Suggestions Card with improved UI
                                 st.markdown("""
-                                <div style='background-color: #1e1e1e; padding: 15px; border-radius: 10px; margin: 10px 0;'>
-                                    <h3 style='color: #4CAF50; margin-bottom: 10px;'>📄 Formatting</h3>
-                                    <ul style='list-style-type: none; padding-left: 0;'>
+                                <div style="margin-bottom: 2rem;">
+                                    <h2 style="margin-bottom: 10px; padding-bottom: 0;"><i class='fas fa-clipboard-list' style='color: var(--primary); font-size: 1.2rem; margin-right: 0.5rem;'></i> Optimization Suggestions</h2>
+                                    <div style="height: 2px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 10px rgba(255, 255, 255, 0.1); margin-bottom: 20px;"></div>
                                 """, unsafe_allow_html=True)
-                                for suggestion in analysis.get(
-                                    'format_suggestions', []):
-                                    st.markdown(
-    f"<li style='margin-bottom: 8px;'>✓ {suggestion}</li>",
-     unsafe_allow_html=True)
-                                st.markdown(
-    "</ul></div>", unsafe_allow_html=True)
+    
+                                    # Contact Section
+                                if analysis.get('contact_suggestions'):
+                                        st.markdown("""
+                                        <h3 style='color: var(--text-primary); margin-top: 20px; margin-bottom: 5px; font-size: 1.2rem;'><i class='fas fa-phone-alt' style='color: var(--primary); margin-right: 0.5rem;'></i> Contact Information</h3>
+                                        <div style="height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 5px rgba(255, 255, 255, 0.1); margin-bottom: 15px;"></div>
+                                        """, unsafe_allow_html=True)
+                                        for suggestion in analysis.get('contact_suggestions', []):
+                                            st.markdown(f"- ✓ {suggestion}")
+    
+                                    # Summary Section
+                                if analysis.get('summary_suggestions'):
+                                        st.markdown("""
+                                        <h3 style='color: var(--text-primary); margin-top: 20px; margin-bottom: 5px; font-size: 1.2rem;'><i class='fas fa-file-alt' style='color: var(--primary); margin-right: 0.5rem;'></i> Professional Summary</h3>
+                                        <div style="height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 5px rgba(255, 255, 255, 0.1); margin-bottom: 15px;"></div>
+                                        """, unsafe_allow_html=True)
+                                        for suggestion in analysis.get('summary_suggestions', []):
+                                            st.markdown(f"- ✓ {suggestion}")
+    
+                                    # Skills Section
+                                if analysis.get('skills_suggestions') or analysis['keyword_match']['missing_skills']:
+                                        st.markdown("""
+                                        <h3 style='color: var(--text-primary); margin-top: 20px; margin-bottom: 5px; font-size: 1.2rem;'><i class='fas fa-bullseye' style='color: var(--primary); margin-right: 0.5rem;'></i> Skills</h3>
+                                        <div style="height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 5px rgba(255, 255, 255, 0.1); margin-bottom: 15px;"></div>
+                                        """, unsafe_allow_html=True)
+                                        for suggestion in analysis.get('skills_suggestions', []):
+                                            st.markdown(f"- ✓ {suggestion}")
+                                        if analysis['keyword_match']['missing_skills']:
+                                            st.markdown("- ✓ Consider adding these relevant skills:")
+                                            for skill in analysis['keyword_match']['missing_skills']:
+                                                st.markdown(f"  - {skill}")
+    
+                                    # Experience Section
+                                if analysis.get('experience_suggestions'):
+                                        st.markdown("""
+                                        <h3 style='color: var(--text-primary); margin-top: 20px; margin-bottom: 5px; font-size: 1.2rem;'><i class='fas fa-briefcase' style='color: var(--primary); margin-right: 0.5rem;'></i> Work Experience</h3>
+                                        <div style="height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 5px rgba(255, 255, 255, 0.1); margin-bottom: 15px;"></div>
+                                        """, unsafe_allow_html=True)
+                                        for suggestion in analysis.get('experience_suggestions', []):
+                                            st.markdown(f"- ✓ {suggestion}")
+    
+                                    # Education Section
+                                if analysis.get('education_suggestions'):
+                                        st.markdown("""
+                                        <h3 style='color: var(--text-primary); margin-top: 20px; margin-bottom: 5px; font-size: 1.2rem;'><i class='fas fa-graduation-cap' style='color: var(--primary); margin-right: 0.5rem;'></i> Education</h3>
+                                        <div style="height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 5px rgba(255, 255, 255, 0.1); margin-bottom: 15px;"></div>
+                                        """, unsafe_allow_html=True)
+                                        for suggestion in analysis.get('education_suggestions', []):
+                                            st.markdown(f"- ✓ {suggestion}")
+    
+                                    # General Formatting Suggestions
+                                if analysis.get('format_suggestions'):
+                                        st.markdown("""
+                                        <h3 style='color: var(--text-primary); margin-top: 20px; margin-bottom: 5px; font-size: 1.2rem;'><i class='fas fa-file-code' style='color: var(--primary); margin-right: 0.5rem;'></i> Formatting</h3>
+                                        <div style="height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent); box-shadow: 0 0 5px rgba(255, 255, 255, 0.1); margin-bottom: 15px;"></div>
+                                        """, unsafe_allow_html=True)
+                                        for suggestion in analysis.get('format_suggestions', []):
+                                            st.markdown(f"- ✓ {suggestion}")
+    
+                                st.markdown("</div>", unsafe_allow_html=True)
 
-                        st.markdown("</div>", unsafe_allow_html=True)
 
-                        # Course Recommendations
-                        # Course Recommendations
-                    st.markdown("## 📚 Recommended Courses")
-                    
-                    # Get courses based on role and category
-                    courses = get_courses_for_role(selected_role)
-                    if not courses:
-                        category = get_category_for_role(selected_role)
-                        courses = COURSES_BY_CATEGORY.get(category, {}).get(selected_role, [])
+                    with st.container(key="videos_wrapper"):
+                        st.markdown("<h2 style='margin-top: 0; margin-bottom: 30px;'><i class='fas fa-tv' style='color: var(--primary); font-size: 1.5rem; margin-right: 0.5rem;'></i> Helpful Video Recommendations on Resume Writing</h2>", unsafe_allow_html=True)
 
-                    # Display courses in a grid
-                    cols = st.columns(3)
-                    for i, course in enumerate(courses[:6]):  # Show top 6 courses
-                        with cols[i % 3]:
-                            st.markdown(f"""
-                            <div class="glass-card" style="padding: 1rem; height: 100%;">
-                                <h4 style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary);">{course[0]}</h4>
-                                <a href='{course[1]}' target='_blank' style="text-decoration: none; color: var(--primary); font-weight: 500;">View Course <i class="fas fa-arrow-right" style="font-size: 0.8rem;"></i></a>
-                            </div>
-                            """, unsafe_allow_html=True)
-                    
-                    st.markdown("## 📺 Helpful Videos")
-
-                    tab1, tab2 = st.tabs(["Resume Tips", "Interview Tips"])
-
-                    with tab1:
-                            # Resume Videos
-                            for category, videos in RESUME_VIDEOS.items():
-                                st.subheader(category)
-                                cols = st.columns(2)
-                                for i, video in enumerate(videos):
-                                    with cols[i % 2]:
-                                        st.video(video[1])
-
-                    with tab2:
-                            # Interview Videos
-                            for category, videos in INTERVIEW_VIDEOS.items():
-                                st.subheader(category)
-                                cols = st.columns(2)
-                                for i, video in enumerate(videos):
-                                    with cols[i % 2]:
-                                        st.video(video[1])
-
-                    st.markdown("</div>", unsafe_allow_html=True)
+                        for category, videos in RESUME_VIDEOS.items():
+                            cols = st.columns(2)
+                            for i, video in enumerate(videos):
+                                with cols[i % 2]:
+                                    video_id = video[1].split('/')[-1]
+                                    st.markdown(f"""
+                                    <div class="glass-card" style="padding: 1rem; margin-bottom: 1rem; border-radius: 12px; transition: transform 0.3s ease;">
+                                        <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                                            <iframe src="https://www.youtube.com/embed/{video_id}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen></iframe>
+                                        </div>
+                                        <h4 style="color: var(--text-primary); font-size: 1rem; margin: 0; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                            <i class="fab fa-youtube" style="color: #ff0000; margin-right: 8px; font-size: 1.1rem;"></i>{video[0]}
+                                        </h4>
+                                    </div>
+                                    """, unsafe_allow_html=True)
 
         with analyzer_tabs[1]:
             hero_section(
@@ -1058,13 +1109,20 @@ class ResumeApp:
                 "Get detailed insights from advanced AI models that analyze your resume and provide personalized recommendations."
             )
 
-            # AI Model Selection
-            ai_model = st.selectbox(
-                "Select AI Model",
-                ["Google Gemini"],
-                help="Choose the AI model to analyze your resume"
-            )
+            # AI Model Selection (Hidden, defaulted to Gemini)
+            ai_model = "Google Gemini"
              
+            # Job Role Selection for AI Analysis
+            categories = list(self.job_roles.keys())
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                selected_category = st.selectbox("Target Industry", categories, key="ai_category")
+
+            with col2:
+                roles = list(self.job_roles[selected_category].keys())
+                selected_role = st.selectbox("Target Role", roles, key="ai_role")
+
             # Add job description input option
             use_custom_job_desc = st.checkbox("Use custom job description", value=False, 
                                              help="Enable this to provide a specific job description for more targeted analysis")
@@ -1079,570 +1137,24 @@ class ResumeApp:
                 )
                 
                 st.markdown("""
-                <div style='background-color: #2e7d32; padding: 15px; border-radius: 10px; margin: 10px 0;'>
-                    <p><i class="fas fa-lightbulb"></i> <strong>Pro Tip:</strong> Including the actual job description significantly improves the accuracy of the analysis and provides more relevant recommendations tailored to the specific position.</p>
+                <div style='background: rgba(46, 134, 222, 0.1); border-left: 4px solid var(--primary); padding: 15px; border-radius: 10px; margin: 10px 0; color: var(--text-primary);'>
+                    <p style='margin: 0;'><i class="fas fa-lightbulb" style="color: var(--primary);"></i> <strong>Pro Tip:</strong> Including the actual job description significantly improves the accuracy of the analysis and provides more relevant recommendations tailored to the specific position.</p>
                 </div>
                 """, unsafe_allow_html=True)
-             
-                        # Add AI Analyzer Stats in an expander
-            with st.expander("📊 AI Analyzer Statistics", expanded=False):
-                try:
-                    # Add a reset button for admin users
-                    if st.session_state.get('is_admin', False):
-                        if st.button(
-    "🔄 Reset AI Analysis Statistics",
-    type="secondary",
-     key="reset_ai_stats_button_2"):
-                            from config.database import reset_ai_analysis_stats
-                            result = reset_ai_analysis_stats()
-                            if result["success"]:
-                                st.success(result["message"])
-                            else:
-                                st.error(result["message"])
-                            # Refresh the page to show updated stats
-                            st.experimental_rerun()
-
-                    # Get detailed AI analysis statistics
-                    from config.database import get_detailed_ai_analysis_stats
-                    ai_stats = get_detailed_ai_analysis_stats()
-
-                    if ai_stats["total_analyses"] > 0:
-                        
-                        col1, col2, col3 = st.columns(3)
-
-                        with col1:
-                            metric_card("Total AI Analyses", ai_stats["total_analyses"], icon="fas fa-robot")
-
-                        with col2:
-                            score_color = "success" if ai_stats["average_score"] >= 80 else "warning" if ai_stats["average_score"] >= 60 else "error"
-                            metric_card("Avg Resume Score", f"{ai_stats['average_score']}/100", icon="fas fa-star")
-
-                        with col3:
-                            # Create a gauge chart for average score
-                            import plotly.graph_objects as go
-                            fig = go.Figure(go.Indicator(
-                                mode="gauge+number",
-                                value=ai_stats["average_score"],
-                                domain={'x': [0, 1], 'y': [0, 1]},
-                                title={
-    'text': "Score", 'font': {
-        'size': 14, 'color': 'white'}},
-                                gauge={
-                                    'axis': {'range': [0, 100], 'tickwidth': 1, 'tickcolor': "white"},
-                                    'bar': {'color': "#38ef7d" if ai_stats["average_score"] >= 80 else "#FFEB3B" if ai_stats["average_score"] >= 60 else "#FF5252"},
-                                    'bgcolor': "rgba(0,0,0,0)",
-                                    'borderwidth': 2,
-                                    'bordercolor': "white",
-                                    'steps': [
-                                        {'range': [
-                                            0, 40], 'color': 'rgba(255, 82, 82, 0.3)'},
-                                        {'range': [
-                                            40, 70], 'color': 'rgba(255, 235, 59, 0.3)'},
-                                        {'range': [
-                                            70, 100], 'color': 'rgba(56, 239, 125, 0.3)'}
-                                    ],
-                                }
-                            ))
-
-                            fig.update_layout(
-                                paper_bgcolor='rgba(0,0,0,0)',
-                                plot_bgcolor='rgba(0,0,0,0)',
-                                font={'color': "white"},
-                                height=150,
-                                margin=dict(l=10, r=10, t=30, b=10)
-                            )
-
-                            st.plotly_chart(fig, use_container_width=True)
-
-                        # Display model usage with enhanced visualization
-                        if ai_stats["model_usage"]:
-                            st.markdown("### 🤖 Model Usage")
-                            model_data = pd.DataFrame(ai_stats["model_usage"])
-
-                            # Create a more colorful pie chart
-                            import plotly.express as px
-                            fig = px.pie(
-                                model_data,
-                                values="count",
-                                names="model",
-                                color_discrete_sequence=px.colors.qualitative.Bold,
-                                hole=0.4
-                            )
-
-                            fig.update_traces(
-                                textposition='inside',
-                                textinfo='percent+label',
-                                marker=dict(
-    line=dict(
-        color='#000000',
-         width=1.5))
-                            )
-
-                            fig.update_layout(
-                                margin=dict(l=20, r=20, t=30, b=20),
-                                height=300,
-                                paper_bgcolor='rgba(0,0,0,0)',
-                                plot_bgcolor='rgba(0,0,0,0)',
-                                font=dict(color="#ffffff", size=14),
-                                legend=dict(
-                                    orientation="h",
-                                    yanchor="bottom",
-                                    y=-0.1,
-                                    xanchor="center",
-                                    x=0.5
-                                ),
-                                title={
-                                    'text': 'AI Model Distribution',
-                                    'y': 0.95,
-                                    'x': 0.5,
-                                    'xanchor': 'center',
-                                    'yanchor': 'top',
-                                    'font': {'size': 18, 'color': 'white'}
-                                }
-                            )
-
-                            st.plotly_chart(fig, use_container_width=True)
-
-                        # Display top job roles with enhanced visualization
-                        if ai_stats["top_job_roles"]:
-                            st.markdown("### 🎯 Top Job Roles")
-                            roles_data = pd.DataFrame(
-                                ai_stats["top_job_roles"])
-
-                            # Create a more colorful bar chart
-                            fig = px.bar(
-                                roles_data,
-                                x="role",
-                                y="count",
-                                color="count",
-                                color_continuous_scale=px.colors.sequential.Viridis,
-                                labels={
-    "role": "Job Role", "count": "Number of Analyses"}
-                            )
-
-                            fig.update_traces(
-                                marker_line_width=1.5,
-                                marker_line_color="white",
-                                opacity=0.9
-                            )
-
-                            fig.update_layout(
-                                margin=dict(l=20, r=20, t=50, b=30),
-                                height=350,
-                                paper_bgcolor='rgba(0,0,0,0)',
-                                plot_bgcolor='rgba(0,0,0,0)',
-                                font=dict(color="#ffffff", size=14),
-                                title={
-                                    'text': 'Most Analyzed Job Roles',
-                                    'y': 0.95,
-                                    'x': 0.5,
-                                    'xanchor': 'center',
-                                    'yanchor': 'top',
-                                    'font': {'size': 18, 'color': 'white'}
-                                },
-                                xaxis=dict(
-                                    title="",
-                                    tickangle=-45,
-                                    tickfont=dict(size=12)
-                                ),
-                                yaxis=dict(
-                                    title="Number of Analyses",
-                                    gridcolor="rgba(255, 255, 255, 0.1)"
-                                ),
-                                coloraxis_showscale=False
-                            )
-
-                            st.plotly_chart(fig, use_container_width=True)
-
-                            # Add a timeline chart for analysis over time (mock
-                            # data for now)
-                            st.markdown("### 📈 Analysis Trend")
-                            st.info(
-                                "This is a conceptual visualization. To implement actual time-based analysis, additional data collection would be needed.")
-
-                            # Create mock data for timeline
-                            import datetime
-                            import numpy as np
-
-                            today = datetime.datetime.now()
-                            dates = [
-    (today -
-    datetime.timedelta(
-        days=i)).strftime('%Y-%m-%d') for i in range(7)]
-                            dates.reverse()
-
-                            # Generate some random data that sums to
-                            # total_analyses
-                            total = ai_stats["total_analyses"]
-                            if total > 7:
-                                values = np.random.dirichlet(
-                                    np.ones(7)) * total
-                                values = [round(v) for v in values]
-                                # Adjust to make sure sum equals total
-                                diff = total - sum(values)
-                                values[-1] += diff
-                            else:
-                                values = [0] * 7
-                                for i in range(total):
-                                    values[-(i % 7) - 1] += 1
-
-                            trend_data = pd.DataFrame({
-                                'Date': dates,
-                                'Analyses': values
-                            })
-
-                            fig = px.line(
-                                trend_data,
-                                x='Date',
-                                y='Analyses',
-                                markers=True,
-                                line_shape='spline',
-                                color_discrete_sequence=["#38ef7d"]
-                            )
-
-                            fig.update_traces(
-                                line=dict(width=3),
-                                marker=dict(
-    size=8, line=dict(
-        width=2, color='white'))
-                            )
-
-                            fig.update_layout(
-                                margin=dict(l=20, r=20, t=50, b=30),
-                                height=300,
-                                paper_bgcolor='rgba(0,0,0,0)',
-                                plot_bgcolor='rgba(0,0,0,0)',
-                                font=dict(color="#ffffff", size=14),
-                                title={
-                                    'text': 'Analysis Activity (Last 7 Days)',
-                                    'y': 0.95,
-                                    'x': 0.5,
-                                    'xanchor': 'center',
-                                    'yanchor': 'top',
-                                    'font': {'size': 18, 'color': 'white'}
-                                },
-                                xaxis=dict(
-                                    title="",
-                                    gridcolor="rgba(255, 255, 255, 0.1)"
-                                ),
-                                yaxis=dict(
-                                    title="Number of Analyses",
-                                    gridcolor="rgba(255, 255, 255, 0.1)"
-                                )
-                            )
-
-                            st.plotly_chart(fig, use_container_width=True)
-
-                        # Display score distribution if available
-                        if ai_stats["score_distribution"]:
-                            st.markdown("""
-                            <h3 style='text-align: center; margin-bottom: 20px; background: linear-gradient(90deg, #4b6cb7, #182848); padding: 15px; border-radius: 10px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.2);'>
-                                📊 Score Distribution Analysis
-                            </h3>
-                            """, unsafe_allow_html=True)
-
-                            score_data = pd.DataFrame(
-                                ai_stats["score_distribution"])
-
-                            # Create a more visually appealing bar chart for
-                            # score distribution
-                            fig = px.bar(
-                                score_data,
-                                x="range",
-                                y="count",
-                                color="range",
-                                color_discrete_map={
-                                    "0-20": "#FF5252",
-                                    "21-40": "#FF7043",
-                                    "41-60": "#FFEB3B",
-                                    "61-80": "#8BC34A",
-                                    "81-100": "#38ef7d"
-                                },
-                                labels={
-    "range": "Score Range",
-     "count": "Number of Resumes"},
-                                text="count"  # Display count values on bars
-                            )
-
-                            fig.update_traces(
-                                marker_line_width=2,
-                                marker_line_color="white",
-                                opacity=0.9,
-                                textposition='outside',
-                                textfont=dict(
-    color="white", size=14, family="Arial, sans-serif"),
-                                hovertemplate="<b>Score Range:</b> %{x}<br><b>Number of Resumes:</b> %{y}<extra></extra>"
-                            )
-
-                            # Add a gradient background to the chart
-                            fig.update_layout(
-                                margin=dict(l=20, r=20, t=50, b=30),
-                                height=400,  # Increase height for better visibility
-                                paper_bgcolor='rgba(0,0,0,0)',
-                                plot_bgcolor='rgba(0,0,0,0)',
-                                font=dict(
-    color="#ffffff", size=14, family="Arial, sans-serif"),
-                                # title={
-                                #     # 'text': 'Resume Score Distribution',
-                                #     'y': 0.95,
-                                #     'x': 0.5,
-                                #     'xanchor': 'center',
-                                #     'yanchor': 'top',
-                                #     'font': {'size': 22, 'color': 'white', 'family': 'Arial, sans-serif', 'weight': 'bold'}
-                                # },
-                                xaxis=dict(
-                                    title=dict(
-    text="Score Range", font=dict(
-        size=16, color="white")),
-                                    categoryorder="array",
-                                    categoryarray=[
-    "0-20", "21-40", "41-60", "61-80", "81-100"],
-                                    tickfont=dict(size=14, color="white"),
-                                    gridcolor="rgba(255, 255, 255, 0.1)"
-                                ),
-                                yaxis=dict(
-                                    title=dict(
-    text="Number of Resumes", font=dict(
-        size=16, color="white")),
-                                    tickfont=dict(size=14, color="white"),
-                                    gridcolor="rgba(255, 255, 255, 0.1)",
-                                    zeroline=False
-                                ),
-                                showlegend=False,
-                                bargap=0.2,  # Adjust gap between bars
-                                shapes=[
-                                    # Add gradient background
-                                    dict(
-                                        type="rect",
-                                        xref="paper",
-                                        yref="paper",
-                                        x0=0,
-                                        y0=0,
-                                        x1=1,
-                                        y1=1,
-                                        fillcolor="rgba(26, 26, 44, 0.5)",
-                                        layer="below",
-                                        line_width=0,
-                                    )
-                                ]
-                            )
-
-                            # Add annotations for insights
-                            if len(score_data) > 0:
-                                max_count_idx = score_data["count"].idxmax()
-                                max_range = score_data.iloc[max_count_idx]["range"]
-                                max_count = score_data.iloc[max_count_idx]["count"]
-
-                                fig.add_annotation(
-                                    x=0.5,
-                                    y=1.12,
-                                    xref="paper",
-                                    yref="paper",
-                                    text=f"Most resumes fall in the {max_range} score range",
-                                    showarrow=False,
-                                    font=dict(size=14, color="#FFEB3B"),
-                                    bgcolor="rgba(0,0,0,0.5)",
-                                    bordercolor="#FFEB3B",
-                                    borderwidth=1,
-                                    borderpad=4,
-                                    opacity=0.8
-                                )
-
-                            # Display the chart in a styled container
-                            st.markdown("""
-                            <div style='background: linear-gradient(135deg, #1e3c72, #2a5298); padding: 20px; border-radius: 15px; margin: 10px 0; box-shadow: 0 5px 15px rgba(0,0,0,0.2);'>
-                            """, unsafe_allow_html=True)
-
-                            st.plotly_chart(fig, use_container_width=True)
-
-                            # Add descriptive text below the chart
-                            st.markdown("""
-                            <p style='color: white; text-align: center; font-style: italic; margin-top: 10px;'>
-                                This chart shows the distribution of resume scores across different ranges, helping identify common performance levels.
-                            </p>
-                            </div>
-                            """, unsafe_allow_html=True)
-
-                        # Display recent analyses if available
-                        if ai_stats["recent_analyses"]:
-                            st.markdown("""
-                            <h3 style='text-align: center; margin-bottom: 20px; background: linear-gradient(90deg, #4b6cb7, #182848); padding: 15px; border-radius: 10px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.2);'>
-                                🕒 Recent Resume Analyses
-                            </h3>
-                            """, unsafe_allow_html=True)
-
-                            # Create a more modern styled table for recent
-                            # analyses
-                            st.markdown("""
-                            <style>
-                            .modern-analyses-table {
-                                width: 100%;
-                                border-collapse: separate;
-                                border-spacing: 0 8px;
-                                margin-bottom: 20px;
-                                font-family: 'Arial', sans-serif;
-                            }
-                            .modern-analyses-table th {
-                                background: linear-gradient(135deg, #1e3c72, #2a5298);
-                                color: white;
-                                padding: 15px;
-                                text-align: left;
-                                font-weight: bold;
-                                font-size: 14px;
-                                text-transform: uppercase;
-                                letter-spacing: 1px;
-                                border-radius: 8px;
-                            }
-                            .modern-analyses-table td {
-                                padding: 15px;
-                                background-color: rgba(30, 30, 30, 0.7);
-                                border-top: 1px solid rgba(255, 255, 255, 0.05);
-                                border-bottom: 1px solid rgba(0, 0, 0, 0.2);
-                                color: white;
-                            }
-                            .modern-analyses-table tr td:first-child {
-                                border-top-left-radius: 8px;
-                                border-bottom-left-radius: 8px;
-                            }
-                            .modern-analyses-table tr td:last-child {
-                                border-top-right-radius: 8px;
-                                border-bottom-right-radius: 8px;
-                            }
-                            .modern-analyses-table tr:hover td {
-                                background-color: rgba(60, 60, 60, 0.7);
-                                transform: translateY(-2px);
-                                transition: all 0.2s ease;
-                                box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-                            }
-                            .model-badge {
-                                display: inline-block;
-                                padding: 6px 12px;
-                                border-radius: 20px;
-                                font-weight: bold;
-                                text-align: center;
-                                font-size: 12px;
-                                letter-spacing: 0.5px;
-                                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-                            }
-                            .model-gemini {
-                                background: linear-gradient(135deg, #4e54c8, #8f94fb);
-                                color: white;
-                            }
-                            .model-claude {
-                                background: linear-gradient(135deg, #834d9b, #d04ed6);
-                                color: white;
-                            }
-                            .score-pill {
-                                display: inline-block;
-                                padding: 8px 15px;
-                                border-radius: 20px;
-                                font-weight: bold;
-                                text-align: center;
-                                min-width: 70px;
-                                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-                            }
-                            .score-high {
-                                background: linear-gradient(135deg, #11998e, #38ef7d);
-                                color: white;
-                            }
-                            .score-medium {
-                                background: linear-gradient(135deg, #f2994a, #f2c94c);
-                                color: white;
-                            }
-                            .score-low {
-                                background: linear-gradient(135deg, #cb2d3e, #ef473a);
-                                color: white;
-                            }
-                            .date-badge {
-                                display: inline-block;
-                                padding: 6px 12px;
-                                border-radius: 20px;
-                                background-color: rgba(255, 255, 255, 0.1);
-                                color: #e0e0e0;
-                                font-size: 12px;
-                            }
-                            .role-badge {
-                                display: inline-block;
-                                padding: 6px 12px;
-                                border-radius: 8px;
-                                background-color: rgba(33, 150, 243, 0.2);
-                                color: #90caf9;
-                                font-size: 13px;
-                                max-width: 200px;
-                                white-space: nowrap;
-                                overflow: hidden;
-                                text-overflow: ellipsis;
-                            }
-                            </style>
-
-                            <div style='background: linear-gradient(135deg, #1e3c72, #2a5298); padding: 20px; border-radius: 15px; margin: 10px 0; box-shadow: 0 5px 15px rgba(0,0,0,0.2);'>
-                            <table class="modern-analyses-table">
-                                <tr>
-                                    <th>AI Model</th>
-                                    <th>Score</th>
-                                    <th>Job Role</th>
-                                    <th>Date</th>
-                                </tr>
-                            """, unsafe_allow_html=True)
-
-                            for analysis in ai_stats["recent_analyses"]:
-                                score = analysis["score"]
-                                score_class = "score-high" if score >= 80 else "score-medium" if score >= 60 else "score-low"
-
-                                # Determine model class
-                                model_name = analysis["model"]
-                                model_class = "model-gemini" if "Gemini" in model_name else "model-claude" if "Claude" in model_name else ""
-
-                                # Format the date
-                                try:
-                                    from datetime import datetime
-                                    date_obj = datetime.strptime(
-                                        analysis["date"], "%Y-%m-%d %H:%M:%S")
-                                    formatted_date = date_obj.strftime(
-                                        "%b %d, %Y")
-                                except:
-                                    formatted_date = analysis["date"]
-
-                                st.markdown(f"""
-                                <tr>
-                                    <td><div class="model-badge {model_class}">{model_name}</div></td>
-                                    <td><div class="score-pill {score_class}">{score}/100</div></td>
-                                    <td><div class="role-badge">{analysis["job_role"]}</div></td>
-                                    <td><div class="date-badge">{formatted_date}</div></td>
-                                </tr>
-                                """, unsafe_allow_html=True)
-
-                            st.markdown("""
-                            </table>
-
-                            <p style='color: white; text-align: center; font-style: italic; margin-top: 15px;'>
-                                These are the most recent resume analyses performed by our AI models.
-                            </p>
-                            </div>
-                            """, unsafe_allow_html=True)
-                    else:
-                        st.info(
-                            "No AI analysis data available yet. Upload and analyze resumes to see statistics here.")
-                except Exception as e:
-                    st.error(f"Error loading AI analysis statistics: {str(e)}")
-
-            # Job Role Selection for AI Analysis
-            categories = list(self.job_roles.keys())
-            selected_category = st.selectbox(
-    "Job Category", categories, key="ai_category")
-
-            roles = list(self.job_roles[selected_category].keys())
-            selected_role = st.selectbox("Specific Role", roles, key="ai_role")
 
             role_info = self.job_roles[selected_category][selected_role]
 
             # Display role information
             st.markdown(f"""
-            <div style='background-color: #1e1e1e; padding: 20px; border-radius: 10px; margin: 10px 0;'>
-                <h3>{selected_role}</h3>
-                <p>{role_info['description']}</p>
-                <h4>Required Skills:</h4>
-                <p>{', '.join(role_info['required_skills'])}</p>
+            <div style='display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 10px 0;'>
+                <div class='glass-card' style='margin: 0; height: 100%; border-radius: 24px;'>
+                    <h3 style='color: var(--primary); margin-bottom: 0.5rem; margin-top: 0;'>{selected_role}</h3>
+                    <p style='margin-bottom: 0;'>{role_info['description']}</p>
+                </div>
+                <div class='glass-card' style='margin: 0; height: 100%; border-radius: 24px;'>
+                    <h4 style='color: var(--text-primary); margin-bottom: 0.5rem; margin-top: 0;'>Required Skills:</h4>
+                    <p style='color: var(--text-secondary); margin-bottom: 0;'>{', '.join(role_info['required_skills'])}</p>
+                </div>
             </div>
             """, unsafe_allow_html=True)
 
@@ -1668,7 +1180,7 @@ class ResumeApp:
                                 key="analyze_ai_button")
 
                 if analyze_ai:
-                    with st.spinner(f"Analyzing your resume with {ai_model}..."):
+                    if True:
                         # Get file content
                         text = ""
                         try:
@@ -1687,7 +1199,7 @@ class ResumeApp:
                         # Analyze with AI
                         try:
                             # Show a loading animation
-                            with st.spinner("🧠 AI is analyzing your resume..."):
+                            with st.spinner("🤖 AI is analyzing your resume..."):
                                 progress_bar = st.progress(0)
                                 
                                 # Get the selected model
@@ -1749,15 +1261,18 @@ class ResumeApp:
                                             "job_role": job_role
                                         }
                                     )
-                                # show snowflake effect
-                                st.snow()
 
                                 # Complete the progress
                                 progress_bar.progress(100)
                                 
                                 # Display the analysis result
                                 if analysis_result and "error" not in analysis_result:
-                                    st.success("✅ Analysis complete!")
+                                    st.markdown("""
+                                    <div style="background: rgba(46, 134, 222, 0.1); border: 1px solid rgba(46, 134, 222, 0.2); border-radius: 8px; padding: 12px 16px; margin: 10px 0; display: flex; align-items: center;">
+                                        <i class="fas fa-check-circle" style="color: #2ecc71; margin-right: 10px; font-size: 1.1rem;"></i>
+                                        <span style="color: var(--text-primary);">Analysis complete!</span>
+                                    </div>
+                                    """, unsafe_allow_html=True)
                                     
                                     # Extract data from the analysis
                                     full_response = analysis_result.get(
@@ -1772,357 +1287,282 @@ class ResumeApp:
                                     # Store the full response in session state for download
                                     st.session_state['full_analysis'] = full_response
                                     
-                                    # Display the analysis in a nice format
-                                    st.markdown("## Full Analysis Report")
                                     
                                     # Get current date
                                     from datetime import datetime
                                     current_date = datetime.now().strftime("%B %d, %Y")
                                     
-                                    # Create a modern styled header for the report
-                                    st.markdown(f"""
-                                    <div style="background-color: #262730; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
-                                        <h2 style="color: #ffffff; margin-bottom: 10px;">AI Resume Analysis Report</h2>
-                                        <div style="display: flex; flex-wrap: wrap; gap: 20px;">
-                                            <div style="flex: 1; min-width: 200px;">
-                                                <p style="color: #ffffff;"><strong>Job Role:</strong> {job_role if job_role else "Not specified"}</p>
-                                                <p style="color: #ffffff;"><strong>Analysis Date:</strong> {current_date}</p>                                                                                                                                        </div>
-                                            <div style="flex: 1; min-width: 200px;">
-                                                <p style="color: #ffffff;"><strong>AI Model:</strong> {model_used}</p>
-                                                <p style="color: #ffffff;"><strong>Overall Score:</strong> {resume_score}/100 - {"Excellent" if resume_score >= 80 else "Good" if resume_score >= 60 else "Needs Improvement"}</p>
-                                                {f'<p style="color: #4CAF50;"><strong>✓ Custom Job Description Used</strong></p>' if st.session_state.get('used_custom_job_desc', False) else ''}
-                                    </div>
-                                    """, unsafe_allow_html=True)
-                                    
-                                    # Add gauge charts for scores
-                                    import plotly.graph_objects as go
-                                    
-                                    col1, col2 = st.columns(2)
-                                    
-                                    with col1:
-                                        # Resume Score Gauge
-                                        fig1 = go.Figure(go.Indicator(
-                                            mode="gauge+number",
-                                            value=resume_score,
-                                            domain={'x': [0, 1], 'y': [0, 1]},
-                                            title={'text': "Resume Score", 'font': {'size': 16}},
-                                            gauge={
-                                                'axis': {'range': [0, 100], 'tickwidth': 1},
-                                                'bar': {'color': "#4CAF50" if resume_score >= 80 else "#FFA500" if resume_score >= 60 else "#FF4444"},
-                                                'bgcolor': "white",
-                                                'borderwidth': 2,
-                                                'bordercolor': "gray",
-                                                'steps': [
-                                                    {'range': [0, 40], 'color': 'rgba(255, 68, 68, 0.2)'},
-                                                    {'range': [40, 60], 'color': 'rgba(255, 165, 0, 0.2)'},
-                                                    {'range': [60, 80], 'color': 'rgba(255, 214, 0, 0.2)'},
-                                                    {'range': [80, 100], 'color': 'rgba(76, 175, 80, 0.2)'}
-                                                ],
-                                                'threshold': {
-                                                    'line': {'color': "red", 'width': 4},
-                                                    'thickness': 0.75,
-                                                    'value': 60
-                                                }
-                                            }
-                                        ))
-                                        
-                                        fig1.update_layout(
-                                            height=250,
-                                            margin=dict(l=20, r=20, t=50, b=20),
-                                        )
-                                        
-                                        st.plotly_chart(fig1, use_container_width=True)
-                                        
-                                        status = "Excellent" if resume_score >= 80 else "Good" if resume_score >= 60 else "Needs Improvement"
-                                        st.markdown(f"<div style='text-align: center; font-weight: bold;'>{status}</div>", unsafe_allow_html=True)
-                                    
-                                    with col2:
-                                        # ATS Score Gauge
-                                        fig2 = go.Figure(go.Indicator(
-                                            mode="gauge+number",
-                                            value=ats_score,
-                                            domain={'x': [0, 1], 'y': [0, 1]},
-                                            title={'text': "ATS Optimization Score", 'font': {'size': 16}},
-                                            gauge={
-                                                'axis': {'range': [0, 100], 'tickwidth': 1},
-                                                'bar': {'color': "#4CAF50" if ats_score >= 80 else "#FFA500" if ats_score >= 60 else "#FF4444"},
-                                                'bgcolor': "white",
-                                                'borderwidth': 2,
-                                                'bordercolor': "gray",
-                                                'steps': [
-                                                    {'range': [0, 40], 'color': 'rgba(255, 68, 68, 0.2)'},
-                                                    {'range': [40, 60], 'color': 'rgba(255, 165, 0, 0.2)'},
-                                                    {'range': [60, 80], 'color': 'rgba(255, 214, 0, 0.2)'},
-                                                    {'range': [80, 100], 'color': 'rgba(76, 175, 80, 0.2)'}
-                                                ],
-                                                'threshold': {
-                                                    'line': {'color': "red", 'width': 4},
-                                                    'thickness': 0.75,
-                                                    'value': 60
-                                                }
-                                            }
-                                        ))
-                                        
-                                        fig2.update_layout(
-                                            height=250,
-                                            margin=dict(l=20, r=20, t=50, b=20),
-                                        )
-                                        
-                                        st.plotly_chart(fig2, use_container_width=True)
-                                        
-                                        status = "Excellent" if ats_score >= 80 else "Good" if ats_score >= 60 else "Needs Improvement"
-                                        st.markdown(f"<div style='text-align: center; font-weight: bold;'>{status}</div>", unsafe_allow_html=True)
+                                    with st.container(key="ai_report_wrapper"):
+                                        # Create a modern styled header for the report
+                                        st.markdown(f"""
+                                        <div class="glass-card" style="padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                                            <h2 style="margin-bottom: 10px;">AI Resume Analysis Report</h2>
+                                            <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+                                                <div style="flex: 1; min-width: 200px;">
+                                                    <p><strong>Job Role:</strong> {job_role if job_role else "Not specified"}</p>
+                                                    <p><strong>Analysis Date:</strong> {current_date}</p>                                                                                                                                        </div>
+                                                <div style="flex: 1; min-width: 200px;">
+                                                    <p><strong>AI Model:</strong> {model_used}</p>
+                                                    <p><strong>Overall Score:</strong> {resume_score}/100 - {"Excellent" if resume_score >= 80 else "Good" if resume_score >= 60 else "Needs Improvement"}</p>
+                                                    {f'<p style="color: #4CAF50;"><strong>✓ Custom Job Description Used</strong></p>' if st.session_state.get('used_custom_job_desc', False) else ''}
+                                        </div>
+                                        """, unsafe_allow_html=True)
 
-                                    # Add Job Description Match Score if custom job description was used
-                                    if st.session_state.get('used_custom_job_desc', False) and custom_job_description:
-                                        # Extract job match score from analysis result or calculate it
-                                        job_match_score = analysis_result.get("job_match_score", 0)
-                                        if not job_match_score and "job_match" in analysis_result:
-                                            job_match_score = analysis_result["job_match"].get("score", 0)
-                                        
-                                        # If we have a job match score, display it
-                                        if job_match_score:
-                                            st.markdown("""
-                                            <h3 style="background: linear-gradient(90deg, #4d7c0f, #84cc16); color: white; padding: 10px; border-radius: 5px; margin-top: 20px;">
-                                                <i class="fas fa-handshake"></i> Job Description Match Analysis
-                                            </h3>
-                                            """, unsafe_allow_html=True)
-                                            
-                                            col1, col2 = st.columns(2)
-                                            
-                                            with col1:
-                                                # Job Match Score Gauge
-                                                fig3 = go.Figure(go.Indicator(
-                                                    mode="gauge+number",
-                                                    value=job_match_score,
-                                                    domain={'x': [0, 1], 'y': [0, 1]},
-                                                    title={'text': "Job Match Score", 'font': {'size': 16}},
-                                                    gauge={
-                                                        'axis': {'range': [0, 100], 'tickwidth': 1},
-                                                        'bar': {'color': "#4CAF50" if job_match_score >= 80 else "#FFA500" if job_match_score >= 60 else "#FF4444"},
-                                                        'bgcolor': "white",
-                                                        'borderwidth': 2,
-                                                        'bordercolor': "gray",
-                                                        'steps': [
-                                                            {'range': [0, 40], 'color': 'rgba(255, 68, 68, 0.2)'},
-                                                            {'range': [40, 60], 'color': 'rgba(255, 165, 0, 0.2)'},
-                                                            {'range': [60, 80], 'color': 'rgba(255, 214, 0, 0.2)'},
-                                                            {'range': [80, 100], 'color': 'rgba(76, 175, 80, 0.2)'}
-                                                        ],
-                                                        'threshold': {
-                                                            'line': {'color': "red", 'width': 4},
-                                                            'thickness': 0.75,
-                                                            'value': 60
-                                                        }
+                                        # Add gauge charts for scores
+                                        import plotly.graph_objects as go
+
+                                        # Center the single Resume Score gauge
+                                        _, gauge_col, _ = st.columns([1, 2, 1])
+
+                                        with gauge_col:
+                                            # Resume Score Gauge
+                                            fig1 = go.Figure(go.Indicator(
+                                                mode="gauge+number",
+                                                value=resume_score,
+                                                domain={'x': [0, 1], 'y': [0, 1]},
+                                                title={'text': "Resume Score", 'font': {'size': 16}},
+                                                gauge={
+                                                    'axis': {'range': [0, 100], 'tickwidth': 1, 'tickcolor': "rgba(148,163,184,0.3)"},
+                                                    'bar': {'color': "#2E86DE"},
+                                                    'bgcolor': "rgba(148,163,184,0.15)",
+                                                    'borderwidth': 0,
+                                                    'threshold': {
+                                                        'line': {'color': "#60A5FA", 'width': 4},
+                                                        'thickness': 0.75,
+                                                        'value': resume_score
                                                     }
-                                                ))
-                                                
-                                                fig3.update_layout(
-                                                    height=250,
-                                                    margin=dict(l=20, r=20, t=50, b=20),
-                                                )
-                                                
-                                                st.plotly_chart(fig3, use_container_width=True)
-                                                
-                                                match_status = "Excellent Match" if job_match_score >= 80 else "Good Match" if job_match_score >= 60 else "Low Match"
-                                                st.markdown(f"<div style='text-align: center; font-weight: bold;'>{match_status}</div>", unsafe_allow_html=True)
-                                            
-                                            with col2:
+                                                }
+                                            ))
+
+                                            fig1.update_layout(
+                                                height=250,
+                                                margin=dict(l=20, r=20, t=50, b=20),
+                                            )
+
+                                            st.plotly_chart(fig1, use_container_width=True)
+
+                                            status = "Excellent" if resume_score >= 80 else "Good" if resume_score >= 60 else "Needs Improvement"
+                                            st.markdown(f"<div style='text-align: center; font-weight: bold;'>{status}</div>", unsafe_allow_html=True)
+
+                                        # Add Job Description Match Score if custom job description was used
+                                        if st.session_state.get('used_custom_job_desc', False) and custom_job_description:
+                                            # Extract job match score from analysis result or calculate it
+                                            job_match_score = analysis_result.get("job_match_score", 0)
+                                            if not job_match_score and "job_match" in analysis_result:
+                                                job_match_score = analysis_result["job_match"].get("score", 0)
+
+                                            # If we have a job match score, display it
+                                            if job_match_score:
                                                 st.markdown("""
-                                                <div style="background-color: #262730; padding: 20px; border-radius: 10px; height: 100%;">
-                                                    <h4 style="color: #ffffff; margin-bottom: 15px;">What This Means</h4>
-                                                    <p style="color: #ffffff;">This score represents how well your resume matches the specific job description you provided.</p>
-                                                    <ul style="color: #ffffff; padding-left: 20px;">
-                                                        <li><strong>80-100:</strong> Excellent match - your resume is highly aligned with this job</li>
-                                                        <li><strong>60-79:</strong> Good match - your resume matches many requirements</li>
-                                                        <li><strong>Below 60:</strong> Consider tailoring your resume more specifically to this job</li>
-                                                    </ul>
-                                                </div>
+                                                <h3 style="background: linear-gradient(90deg, #4d7c0f, #84cc16); color: white; padding: 10px; border-radius: 5px; margin-top: 20px;">
+                                                    <i class="fas fa-handshake"></i> Job Description Match Analysis
+                                                </h3>
                                                 """, unsafe_allow_html=True)
-                                    
 
-                                    # Format the full response with better styling
-                                    formatted_analysis = full_response
-                                    
-                                    # Replace section headers with styled headers
-                                    section_styles = {
-                                        "## Overall Assessment": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #1e3a8a, #3b82f6); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-chart-line"></i> Overall Assessment
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Professional Profile Analysis": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #047857, #10b981); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-user-tie"></i> Professional Profile Analysis
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Skills Analysis": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #4f46e5, #818cf8); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-tools"></i> Skills Analysis
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Experience Analysis": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #9f1239, #e11d48); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-briefcase"></i> Experience Analysis
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Education Analysis": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #854d0e, #eab308); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-graduation-cap"></i> Education Analysis
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Key Strengths": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #166534, #22c55e); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-check-circle"></i> Key Strengths
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Areas for Improvement": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #9f1239, #fb7185); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-exclamation-circle"></i> Areas for Improvement
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## ATS Optimization Assessment": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #0e7490, #06b6d4); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-robot"></i> ATS Optimization Assessment
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Recommended Courses": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #5b21b6, #8b5cf6); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-book"></i> Recommended Courses
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Resume Score": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #0369a1, #0ea5e9); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-star"></i> Resume Score
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Role Alignment Analysis": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #7c2d12, #ea580c); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-bullseye"></i> Role Alignment Analysis
-                                            </h3>
-                                            <div class="section-content">""",
-                                            
-                                        "## Job Match Analysis": """<div class="report-section">
-                                            <h3 style="background: linear-gradient(90deg, #4d7c0f, #84cc16); color: white; padding: 10px; border-radius: 5px;">
-                                                <i class="fas fa-handshake"></i> Job Match Analysis
-                                            </h3>
-                                            <div class="section-content">""",
-                                    }
-                                    
-                                    # Apply the styling to each section
-                                    for section, style in section_styles.items():
-                                        if section in formatted_analysis:
-                                            formatted_analysis = formatted_analysis.replace(
-                                                section, style)
-                                            # Add closing div tags
-                                            next_section = False
-                                            for next_sec in section_styles.keys():
-                                                if next_sec != section and next_sec in formatted_analysis.split(style)[1]:
-                                                    split_text = formatted_analysis.split(style)[1].split(next_sec)
-                                                    formatted_analysis = formatted_analysis.split(style)[0] + style + split_text[0] + "</div></div>" + next_sec + "".join(split_text[1:])
-                                                    next_section = True
-                                                    break
-                                            if not next_section:
-                                                formatted_analysis = formatted_analysis + "</div></div>"
-                                    
-                                    # Remove any extra closing div tags that might have been added
-                                    formatted_analysis = formatted_analysis.replace("</div></div></div></div>", "</div></div>")
-                                    
-                                    # Ensure we don't have any orphaned closing tags at the end
-                                    if formatted_analysis.endswith("</div>"):
-                                        # Count opening and closing div tags
-                                        open_tags = formatted_analysis.count("<div")
-                                        close_tags = formatted_analysis.count("</div>")
+                                                col1, col2 = st.columns(2)
+
+                                                with col1:
+                                                    # Job Match Score Gauge
+                                                    fig3 = go.Figure(go.Indicator(
+                                                        mode="gauge+number",
+                                                        value=job_match_score,
+                                                        domain={'x': [0, 1], 'y': [0, 1]},
+                                                        title={'text': "Job Match Score", 'font': {'size': 16}},
+                                                        gauge={
+                                                            'axis': {'range': [0, 100], 'tickwidth': 1},
+                                                            'bar': {'color': "#4CAF50" if job_match_score >= 80 else "#FFA500" if job_match_score >= 60 else "#FF4444"},
+                                                            'bgcolor': "white",
+                                                            'borderwidth': 2,
+                                                            'bordercolor': "gray",
+                                                            'steps': [
+                                                                {'range': [0, 40], 'color': 'rgba(255, 68, 68, 0.2)'},
+                                                                {'range': [40, 60], 'color': 'rgba(255, 165, 0, 0.2)'},
+                                                                {'range': [60, 80], 'color': 'rgba(255, 214, 0, 0.2)'},
+                                                                {'range': [80, 100], 'color': 'rgba(76, 175, 80, 0.2)'}
+                                                            ],
+                                                            'threshold': {
+                                                                'line': {'color': "red", 'width': 4},
+                                                                'thickness': 0.75,
+                                                                'value': 60
+                                                            }
+                                                        }
+                                                    ))
+
+                                                    fig3.update_layout(
+                                                        height=250,
+                                                        margin=dict(l=20, r=20, t=50, b=20),
+                                                    )
+
+                                                    st.plotly_chart(fig3, use_container_width=True)
+
+                                                    match_status = "Excellent Match" if job_match_score >= 80 else "Good Match" if job_match_score >= 60 else "Low Match"
+                                                    st.markdown(f"<div style='text-align: center; font-weight: bold;'>{match_status}</div>", unsafe_allow_html=True)
+
+                                                with col2:
+                                                    st.markdown("""
+                                                    <div style="background-color: #262730; padding: 20px; border-radius: 10px; height: 100%;">
+                                                        <h4 style="color: #ffffff; margin-bottom: 15px;">What This Means</h4>
+                                                        <p style="color: #ffffff;">This score represents how well your resume matches the specific job description you provided.</p>
+                                                        <ul style="color: #ffffff; padding-left: 20px;">
+                                                            <li><strong>80-100:</strong> Excellent match - your resume is highly aligned with this job</li>
+                                                            <li><strong>60-79:</strong> Good match - your resume matches many requirements</li>
+                                                            <li><strong>Below 60:</strong> Consider tailoring your resume more specifically to this job</li>
+                                                        </ul>
+                                                    </div>
+                                                    """, unsafe_allow_html=True)
+
+
+                                        # Format the full response with better styling
+                                        formatted_analysis = full_response
+
+                                        # Replace section headers with styled headers
+                                        def _get_ai_style(title, icon_class):
+                                            return f'''<div class="ai-report-inner-card">
+                                                <h2 style="margin-bottom: 15px; padding-bottom: 0; text-align: center; font-style: italic; display: flex; justify-content: center; align-items: center;"><i class="{icon_class}" style="color: var(--primary); margin-right: 12px;"></i>{title}</h2>
+                                                <div style="height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.1), transparent); margin-bottom: 25px;"></div>
+                                                <div class="section-content" style="font-style: italic; line-height: 1.6;">'''
+
+                                        section_styles = {
+                                            "## Overall Analysis": _get_ai_style("Overall Analysis", "fas fa-chart-line"),
+                                            "## Overall Assessment": _get_ai_style("Overall Assessment", "fas fa-chart-line"),
+                                            "## Profile Analysis": _get_ai_style("Profile Analysis", "fas fa-user-tie"),
+                                            "## Professional Profile Analysis": _get_ai_style("Professional Profile Analysis", "fas fa-user-tie"),
+                                            "## Skills Analysis": _get_ai_style("Skills Analysis", "fas fa-tools"),
+                                            "## Experience Analysis": _get_ai_style("Experience Analysis", "fas fa-briefcase"),
+                                            "## Education Analysis": _get_ai_style("Education Analysis", "fas fa-graduation-cap"),
+                                            "## Strength Highlights": _get_ai_style("Strength Highlights", "fas fa-check-circle"),
+                                            "## Key Strengths": _get_ai_style("Key Strengths", "fas fa-check-circle"),
+                                            "## Areas to Improve": _get_ai_style("Areas to Improve", "fas fa-exclamation-circle"),
+                                            "## Areas for Improvement": _get_ai_style("Areas for Improvement", "fas fa-exclamation-circle"),
+                                            "## ATS Compatibility Analysis": _get_ai_style("ATS Compatibility Analysis", "fas fa-robot"),
+                                            "## ATS Optimization Assessment": _get_ai_style("ATS Optimization Assessment", "fas fa-robot"),
+                                            "## Role Alignment Analysis": _get_ai_style("Role Alignment Analysis", "fas fa-bullseye"),
+                                            "## Job Match Analysis": _get_ai_style("Job Match Analysis", "fas fa-handshake"),
+                                        }
+
+                                        # Remove any introductory text before the first section
+                                        first_section_idx = len(formatted_analysis)
+                                        for section in section_styles.keys():
+                                            idx = formatted_analysis.find(section)
+                                            if idx != -1 and idx < first_section_idx:
+                                                first_section_idx = idx
+                                                
+                                        if first_section_idx < len(formatted_analysis):
+                                            formatted_analysis = formatted_analysis[first_section_idx:].strip()
+
+                                        # Filter out unwanted sections from the display text
+                                        unwanted_sections = ["## Recommended Courses", "## Resume Score"]
+                                        for unwanted in unwanted_sections:
+                                            if unwanted in formatted_analysis:
+                                                start_pos = formatted_analysis.find(unwanted)
+                                                # Find the start of the next section
+                                                next_pos = -1
+                                                for sec_key in section_styles.keys():
+                                                    pos = formatted_analysis.find(sec_key, start_pos + len(unwanted))
+                                                    if pos != -1 and (next_pos == -1 or pos < next_pos):
+                                                        next_pos = pos
+                                                
+                                                if next_pos != -1:
+                                                    formatted_analysis = formatted_analysis[:start_pos] + formatted_analysis[next_pos:]
+                                                else:
+                                                    formatted_analysis = formatted_analysis[:start_pos]
                                         
-                                        # If we have more closing than opening tags, remove the extras
-                                        if close_tags > open_tags:
-                                            excess = close_tags - open_tags
-                                            formatted_analysis = formatted_analysis[:-6 * excess]
-                                    
-                                    # Clean up any visible HTML tags that might appear in the text
-                                    formatted_analysis = formatted_analysis.replace("&lt;/div&gt;", "")
-                                    formatted_analysis = formatted_analysis.replace("&lt;div&gt;", "")
-                                    formatted_analysis = formatted_analysis.replace("<div>", "<div>")  # Ensure proper opening
-                                    formatted_analysis = formatted_analysis.replace("</div>", "</div>")  # Ensure proper closing
-                                    
-                                    # Add CSS for the report
-                                    st.markdown("""
-                                    <style>
-                                        .report-section {
-                                            margin-bottom: 25px;
-                                            border: 1px solid #4B4B4B;
-                                            border-radius: 8px;
-                                            overflow: hidden;
-                                        }
-                                        .section-content {
-                                            padding: 15px;
-                                            background-color: #262730;
-                                            color: #ffffff;
-                                        }
-                                        .report-section h3 {
-                                            margin-top: 0;
-                                            font-weight: 600;
-                                        }
-                                        .report-section ul {
-                                            padding-left: 20px;
-                                        }
-                                        .report-section p {
-                                            color: #ffffff;
-                                            margin-bottom: 10px;
-                                        }
-                                        .report-section li {
-                                            color: #ffffff;
-                                            margin-bottom: 5px;
-                                        }
-                                    </style>
-                                    """, unsafe_allow_html=True)
+                                        # Also remove "ATS Score: XX/100" line from the text if it exists
+                                        formatted_analysis = re.sub(r'ATS Score: \*\*?\d{1,3}/\d{1,3}\*\*?\n?', '', formatted_analysis)
+                                        
+                                        formatted_analysis = formatted_analysis.strip()
 
-                                    # Display the formatted analysis
-                                    st.markdown(f"""
-                                    <div style="background-color: #262730; padding: 20px; border-radius: 10px; border: 1px solid #4B4B4B; color: #ffffff;">
-                                        {formatted_analysis}
-                                    </div>
-                                    """, unsafe_allow_html=True)
+                                        # Apply the styling to each section
+                                        for section, style in section_styles.items():
+                                            if section in formatted_analysis:
+                                                formatted_analysis = formatted_analysis.replace(
+                                                    section, style)
+                                                # Add closing div tags
+                                                next_section = False
+                                                for next_sec in section_styles.keys():
+                                                    if next_sec != section and next_sec in formatted_analysis.split(style)[1]:
+                                                        split_text = formatted_analysis.split(style)[1].split(next_sec)
+                                                        formatted_analysis = formatted_analysis.split(style)[0] + style + split_text[0] + "</div></div>" + next_sec + "".join(split_text[1:])
+                                                        next_section = True
+                                                        break
+                                                if not next_section:
+                                                    formatted_analysis = formatted_analysis + "</div></div>"
 
-                                    # Create a PDF report
-                                    pdf_buffer = self.ai_analyzer.generate_pdf_report(
-                                        analysis_result={
-                                            "score": resume_score,
-                                            "ats_score": ats_score,
-                                            "model_used": model_used,
-                                            "full_response": full_response,
-                                            "strengths": analysis_result.get("strengths", []),
-                                            "weaknesses": analysis_result.get("weaknesses", []),
-                                            "used_custom_job_desc": st.session_state.get('used_custom_job_desc', False),
-                                            "custom_job_description": custom_job_description if st.session_state.get('used_custom_job_desc', False) else ""
-                                        },
-                                        candidate_name=st.session_state.get(
-                                            'candidate_name', 'Candidate'),
-                                        job_role=selected_role
-                                    )
+                                        # Remove any extra closing div tags that might have been added
+                                        formatted_analysis = formatted_analysis.replace("</div></div></div></div>", "</div></div>")
 
-                                    # PDF download button
-                                    if pdf_buffer:
-                                        st.download_button(
-                                            label="📊 Download PDF Report",
-                                            data=pdf_buffer,
-                                            file_name=f"resume_analysis_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf",
-                                            mime="application/pdf",
-                                            use_container_width=True,
-                                            on_click=lambda: st.balloons()
+                                        # Ensure we don't have any orphaned closing tags at the end
+                                        if formatted_analysis.endswith("</div>"):
+                                            # Count opening and closing div tags
+                                            open_tags = formatted_analysis.count("<div")
+                                            close_tags = formatted_analysis.count("</div>")
+
+                                            # If we have more closing than opening tags, remove the extras
+                                            if close_tags > open_tags:
+                                                excess = close_tags - open_tags
+                                                formatted_analysis = formatted_analysis[:-6 * excess]
+
+                                        # Clean up any visible HTML tags that might appear in the text
+                                        formatted_analysis = formatted_analysis.replace("&lt;/div&gt;", "")
+                                        formatted_analysis = formatted_analysis.replace("&lt;div&gt;", "")
+                                        formatted_analysis = formatted_analysis.replace("<div>", "<div>")  # Ensure proper opening
+                                        formatted_analysis = formatted_analysis.replace("</div>", "</div>")  # Ensure proper closing
+
+                                        # Format subheadings with consistent spacing and symbols
+                                        formatted_analysis = re.sub(
+                                            r'(?:\n|<br>|\s)*(?:\*\*|\*|- )*[◈❖]\s*(.*?)\s*[◈❖](?:\*\*|\*|- |:)*(?:\n|<br>|\s)*',
+                                            r'\n\n<div class="ai-subheading">- \1:</div>\n\n',
+                                            formatted_analysis
                                         )
-                                    else:
-                                        st.error("PDF generation failed. Please try again later.")
+
+                                        # Add CSS for the report
+                                        st.markdown("""
+                                        <style>
+                                            .ai-report-inner-card {
+                                                border: 1px solid rgba(148,163,184,0.14);
+                                                border-radius: 18px;
+                                                background: transparent;
+                                                box-shadow: 0 0 12px rgba(148,163,184,0.04);
+                                                padding: 20px;
+                                                margin-bottom: 2rem;
+                                            }
+                                            .section-content {
+                                                color: var(--text-secondary);
+                                            }
+                                            .ai-report-inner-card h2 {
+                                                color: var(--text-primary);
+                                                margin-top: 0;
+                                            }
+                                            .ai-report-inner-card ul {
+                                                padding-left: 20px;
+                                            }
+                                            .ai-report-inner-card p {
+                                                margin-bottom: 10px;
+                                            }
+                                            .ai-report-inner-card li {
+                                                margin-bottom: 5px;
+                                            }
+                                            .ai-subheading {
+                                                margin-top: 24px !important;
+                                                margin-bottom: 12px !important;
+                                                font-weight: 600;
+                                                color: var(--text-primary);
+                                                font-size: 1.05em;
+                                            }
+                                            .ai-report-inner-card p:empty {
+                                                display: none;
+                                            }
+                                        </style>
+                                        """, unsafe_allow_html=True)
+
+                                        # Display the formatted analysis
+                                        st.markdown(f"""
+                                        <div style="color: var(--text-primary);">
+                                            {formatted_analysis}
+                                        </div>
+                                        """, unsafe_allow_html=True)
+
+
                                 else:
                                     st.error(f"Analysis failed: {analysis_result.get('error', 'Unknown error')}")
                         except Exception as ai_error:
@@ -2252,9 +1692,7 @@ class ResumeApp:
                     st.session_state.page = "resume_analyzer"
                     st.rerun()
 
-    def render_job_search(self):
-        """Render the job search page"""
-        render_job_search()
+
 
 
 

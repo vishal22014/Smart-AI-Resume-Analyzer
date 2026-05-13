@@ -1,5 +1,5 @@
 /* Import Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap');
 
 /* Root Variables - Modern Dark Theme */
 :root {
@@ -43,7 +43,8 @@
 
 /* Global Styles */
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-style: italic;
     background-color: var(--bg-darker);
     color: var(--text-primary);
     line-height: 1.6;
@@ -53,6 +54,18 @@ body {
     background-color: var(--bg-darker);
 }
 
+/* Reduce top padding of main container to minimize blank space */
+.block-container {
+    padding-top: 0rem !important;
+    padding-bottom: 2rem !important;
+    margin-top: -3rem !important;
+}
+
+/* Hide Streamlit top header to save more space */
+header[data-testid="stHeader"] {
+    display: none !important;
+}
+
 /* Typography */
 h1,
 h2,
@@ -60,7 +73,8 @@ h3,
 h4,
 h5,
 h6 {
-    font-family: 'Poppins', sans-serif;
+    font-family: 'Outfit', sans-serif;
+    font-style: italic;
     color: var(--text-primary);
     font-weight: 600;
     margin-bottom: 1rem;
@@ -159,7 +173,8 @@ div {
     /* Pill shape */
     padding: 0.6rem 2.5rem !important;
     font-weight: 600 !important;
-    font-family: 'Poppins', sans-serif !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-style: italic !important;
     letter-spacing: 0.5px !important;
     transition: all 0.3s ease !important;
     text-transform: none !important;
@@ -193,7 +208,7 @@ div {
 .stTextArea>div>div {
     background-color: var(--bg-dark);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: 15px;
     color: var(--text-primary);
 }
 
@@ -313,7 +328,7 @@ div {
 /* File Uploader styling */
 .stFileUploader {
     border: 2px dashed var(--border-color);
-    border-radius: var(--radius-md);
+    border-radius: 24px;
     background-color: rgba(255, 255, 255, 0.02);
     padding: 2rem;
     transition: border-color 0.3s;
@@ -374,4 +389,113 @@ div.stButton>button[kind="primary"]:hover {
 
 [data-testid="stSidebar"] img:hover {
     transform: scale(1.35);
+}
+
+/* Custom Tab Styling - Glass Button Theme */
+div[data-testid="stTabs"] div[data-baseweb="tab-list"] {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    padding: 10px 0;
+}
+
+/* Hide default tab border and highlight */
+div[data-testid="stTabs"] div[data-baseweb="tab-border"],
+div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {
+    display: none !important;
+}
+
+/* Style the tab buttons like glass buttons */
+div[data-testid="stTabs"] button[data-baseweb="tab"] {
+    background: rgba(255, 255, 255, 0.03) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.15) !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+    border-radius: 50px !important;
+    padding: 0.5rem 2rem !important;
+    transition: all 0.3s ease !important;
+    margin: 0 !important;
+    color: #B0B8C4 !important;
+}
+
+/* Tab button text */
+div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+    font-weight: 600 !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-style: italic !important;
+    letter-spacing: 0.5px !important;
+    color: #B0B8C4 !important;
+    margin: 0 !important;
+}
+
+/* Hover state */
+div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {
+    transform: translateY(-2px) !important;
+    background: rgba(46, 134, 222, 0.1) !important;
+    border-color: rgba(46, 134, 222, 0.5) !important;
+    box-shadow: 0 6px 15px rgba(46, 134, 222, 0.15) !important;
+}
+
+div[data-testid="stTabs"] button[data-baseweb="tab"]:hover p {
+    color: white !important;
+}
+
+/* Active tab state */
+div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
+    background: rgba(46, 134, 222, 0.2) !important;
+    border-color: #2E86DE !important;
+    box-shadow: 0 8px 20px rgba(46, 134, 222, 0.25) !important;
+}
+
+div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] p {
+    color: #00d2ff !important;
+    font-weight: 700 !important;
+}
+
+/* Styling for the outer outline container around the entire Resume Analysis Report */
+.st-key-report_wrapper,
+.st-key-ai_report_wrapper,
+.ai_report_wrapper {
+    border: 1px solid rgba(148,163,184,0.18);
+    border-radius: 20px;
+    background: transparent;
+    box-shadow: 0 0 18px rgba(148,163,184,0.08);
+    padding: 30px;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Inner section outline cards */
+.st-key-inner_card_ats,
+.st-key-inner_card_format,
+.st-key-inner_card_skills,
+.st-key-inner_card_suggestions,
+.st-key-inner_card_recommended_keywords,
+.st-key-inner_card_readability {
+    border: 1px solid rgba(148,163,184,0.14);
+    border-radius: 18px;
+    background: transparent;
+    box-shadow: 0 0 12px rgba(148,163,184,0.04);
+    padding: 20px;
+    margin-bottom: 2rem;
+}
+
+/* Styling for the outer outline container around the entire Helpful Videos section */
+.st-key-videos_wrapper {
+    border: 1px solid rgba(148,163,184,0.18);
+    border-radius: 20px;
+    background: transparent;
+    box-shadow: 0 0 18px rgba(148,163,184,0.08);
+    padding: 30px;
+    margin-top: 1rem;
+    margin-bottom: 2rem;
+}
+/* AI Analysis Section Content */
+.section-content {
+    white-space: pre-wrap;
+    line-height: 1.8;
+    color: var(--text-secondary);
 }

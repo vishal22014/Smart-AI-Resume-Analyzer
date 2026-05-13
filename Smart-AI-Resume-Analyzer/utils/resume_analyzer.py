@@ -442,6 +442,39 @@ class ResumeAnalyzer:
         
         return ' '.join(summary) if summary else ''
 
+    def calculate_readability(self, text):
+        """Calculate basic readability metrics and check tone."""
+        # Clean up text a bit
+        clean_text = re.sub(r'\s+', ' ', text).strip()
+        words = clean_text.split()
+        word_count = len(words)
+        
+        # Simple sentence count (splitting by period, exclamation, question mark followed by space)
+        sentences = re.split(r'[.!?]+\s+', clean_text)
+        sentences = [s for s in sentences if s.strip()]
+        sentence_count = len(sentences) if len(sentences) > 0 else 1
+        
+        avg_words_per_sentence = word_count / sentence_count
+        
+        # Reading level
+        if avg_words_per_sentence < 8:
+            reading_level = "Too Simple"
+        elif avg_words_per_sentence > 25:
+            reading_level = "Too Complex"
+        else:
+            reading_level = "Professional"
+            
+        # Tone check (first-person pronouns)
+        pronouns_pattern = r'\b(I|me|my|mine|we|us|our|ours)\b'
+        pronouns_found = re.findall(pronouns_pattern, clean_text, re.IGNORECASE)
+        
+        return {
+            'word_count': word_count,
+            'avg_words_per_sentence': round(avg_words_per_sentence, 1),
+            'reading_level': reading_level,
+            'pronouns_count': len(pronouns_found)
+        }
+
     def analyze_resume(self, resume_data, job_requirements):
         """Analyze resume and return scores and recommendations"""
         try:
@@ -457,6 +490,7 @@ class ResumeAnalyzer:
                     'ats_score': 0,
                     'document_type': doc_type,
                     'keyword_match': {'score': 0, 'found_skills': [], 'missing_skills': []},
+                    'recommended_match': {'score': 0, 'found_skills': [], 'missing_skills': []},
                     'section_score': 0,
                     'format_score': 0,
                     'suggestions': [f"This appears to be a {doc_type} document. Please upload a resume for ATS analysis."]
@@ -465,6 +499,17 @@ class ResumeAnalyzer:
             # Calculate keyword match
             required_skills = job_requirements.get('required_skills', [])
             keyword_match = self.calculate_keyword_match(text, required_skills)
+            
+            # Calculate recommended keyword match
+            recommended_skills_dict = job_requirements.get('recommended_skills', {})
+            all_recommended = []
+            if isinstance(recommended_skills_dict, dict):
+                all_recommended.extend(recommended_skills_dict.get('technical', []))
+                all_recommended.extend(recommended_skills_dict.get('soft', []))
+            recommended_match = self.calculate_keyword_match(text, all_recommended)
+            
+            # Calculate readability and tone
+            readability = self.calculate_readability(text)
             
             # Extract all resume sections
             education = self.extract_education(text)
@@ -576,6 +621,7 @@ class ResumeAnalyzer:
                 'ats_score': ats_score,
                 'document_type': 'resume',
                 'keyword_match': keyword_match,
+                'recommended_match': recommended_match,
                 'section_score': section_score,
                 'format_score': format_score,
                 'education': education,
@@ -597,7 +643,8 @@ class ResumeAnalyzer:
                     'experience': experience_score,
                     'education': education_score,
                     'format': format_score
-                }
+                },
+                'readability': readability
             }
         except Exception as e:
             import traceback
@@ -609,6 +656,7 @@ class ResumeAnalyzer:
                 'ats_score': 0,
                 'document_type': 'unknown',
                 'keyword_match': {'score': 0, 'found_skills': [], 'missing_skills': []},
+                'recommended_match': {'score': 0, 'found_skills': [], 'missing_skills': []},
                 'section_score': 0,
                 'format_score': 0,
                 'suggestions': [f"Error analyzing resume: {str(e)}. Please check your file and try again."]

@@ -136,15 +136,10 @@ COURSES_BY_CATEGORY = {
 # Helper videos for resume and interview preparation
 RESUME_VIDEOS = {
     "Resume Writing": [
-        ["Resume Writing Masterclass [Free]", "https://youtu.be/Tt08KmFfIYQ"],
-        ["How to Write a Professional Resume in 2024", "https://youtu.be/y8YH0Qbu5h4"],
-        ["Resume Tips from a Hiring Manager", "https://youtu.be/u75hUSShvnc"],
-        ["ATS-Friendly Resume Guide", "https://youtu.be/BYUy1yvjHxE"]
-    ],
-    "Resume Design": [
-        ["Create a Modern Resume in Word", "https://youtu.be/3agP4x8LYFM"],
-        ["Professional Resume Design Tips", "https://youtu.be/KFaugkGVeNQ"],
-        ["Resume Templates and Formatting", "https://youtu.be/GyjzOKdaioU"]
+        ["Connect Wins to Growth: Resume Power X-Y-Z+", "https://youtu.be/yRha1slhTJU"],
+        ["How To Write a Resume in 2026 (Free Resume Template)", "https://youtu.be/tyj9q64GHH0"],
+        ["FREE ATS-Friendly Resume Template", "https://youtu.be/R3abknwWX7k"],
+        ["How to Create a Strong Resume | Indeed", "https://youtu.be/LcohcyoCXn8"]
     ]
 }
 

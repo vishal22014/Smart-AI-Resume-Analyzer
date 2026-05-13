@@ -56,7 +56,8 @@ def apply_modern_styles():
                 border-radius: 50px !important;
                 padding: 0.6rem 2.5rem !important;
                 font-weight: 600 !important;
-                font-family: 'Poppins', sans-serif !important;
+                font-family: 'Plus Jakarta Sans', sans-serif !important;
+                font-style: italic !important;
                 letter-spacing: 0.5px !important;
                 transition: all 0.3s ease !important;
                 text-transform: none !important;

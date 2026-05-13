@@ -277,7 +277,7 @@ class AIResumeAnalyzer:
 
     
     def generate_pdf_report(self, analysis_result, candidate_name, job_role):
-        """Generate a PDF report of the analysis"""
+        """Generate a PDF report of the analysis matching the UI layout"""
         try:
             # Import required libraries
             try:
@@ -287,14 +287,12 @@ class AIResumeAnalyzer:
                 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
                 from reportlab.lib.units import inch
                 from reportlab.graphics.shapes import Drawing, Rect, String, Line
-                from reportlab.graphics.charts.piecharts import Pie
-                from reportlab.graphics.charts.barcharts import VerticalBarChart
-                from reportlab.graphics.charts.linecharts import HorizontalLineChart
-                from reportlab.graphics.charts.legends import Legend
                 import io
                 import datetime
                 import math
+                import re
             except ImportError as e:
+                import streamlit as st
                 st.error(f"Error importing PDF libraries: {str(e)}")
                 st.info("Please make sure reportlab is installed: pip install reportlab")
                 return self.simple_generate_pdf_report(analysis_result, candidate_name, job_role)
@@ -304,801 +302,353 @@ class AIResumeAnalyzer:
                 if not text:
                     return ""
                 
+                # Replace ◈ and ❖ with - Subheading:
+                text = re.sub(r'[◈❖]\s*(.*?)\s*[◈❖]', r'- :', text)
+                
                 # Remove markdown formatting for bold and italic
-                text = re.sub(r'\*\*(.*?)\*\*', r'\1', text)  # Remove ** for bold
-                text = re.sub(r'\*(.*?)\*', r'\1', text)      # Remove * for italic
-                text = re.sub(r'__(.*?)__', r'\1', text)      # Remove __ for bold
-                text = re.sub(r'_(.*?)_', r'\1', text)        # Remove _ for italic
+                text = re.sub(r'\*\*(.*?)\*\*', r'<b></b>', text)  # Keep bold as HTML for ReportLab
+                text = re.sub(r'\*(.*?)\*', r'<i></i>', text)      # Keep italic as HTML
+                text = re.sub(r'__(.*?)__', r'<b></b>', text)      
+                text = re.sub(r'_(.*?)_', r'<i></i>', text)        
                 
                 # Remove markdown formatting for headers
                 text = re.sub(r'^#{1,6}\s+', '', text, flags=re.MULTILINE)
                 
                 # Remove markdown formatting for links
-                text = re.sub(r'\[(.*?)\]\(.*?\)', r'\1', text)
+                text = re.sub(r'\[(.*?)\]\(.*?\)', r'', text)
                 
                 return text.strip()
             
-            # Validate input data
+            # Helper function for strictly removing HTML tags if needed
+            def strip_html(text):
+                return re.sub(r'<[^>]+>', '', text)
+            
             if not analysis_result:
+                import streamlit as st
                 st.error("No analysis result provided for PDF generation")
                 return None
                 
-            # Print debug info
-            st.info(f"Generating PDF report for {candidate_name} targeting {job_role}")
-            
-            # Create a buffer for the PDF
             buffer = io.BytesIO()
-            
-            # Create the PDF document
             doc = SimpleDocTemplate(buffer, pagesize=letter, 
                                    leftMargin=0.5*inch, rightMargin=0.5*inch,
                                    topMargin=0.5*inch, bottomMargin=0.5*inch)
             styles = getSampleStyleSheet()
+            
+            # Colors exactly mimicking UI but for white background
+            color_primary_text = colors.HexColor("#111827")
+            color_secondary_text = colors.HexColor("#4B5563")
+            color_border = colors.HexColor("#E5E7EB")
+            color_bg = colors.HexColor("#FFFFFF")
+            color_accent = colors.HexColor("#2E86DE")
             
             # Create custom styles
             title_style = ParagraphStyle(
                 'Title',
                 parent=styles['Heading1'],
                 fontSize=20,
-                textColor=colors.darkblue,
+                textColor=color_primary_text,
                 spaceAfter=12,
-                alignment=1  # Center alignment
+                alignment=1  # Center
             )
             
             subtitle_style = ParagraphStyle(
                 'Subtitle',
                 parent=styles['Heading2'],
-                fontSize=14,
-                textColor=colors.darkblue,
-                spaceAfter=12,
-                alignment=1  # Center alignment
+                fontSize=12,
+                textColor=color_secondary_text,
+                spaceAfter=20,
+                alignment=1  # Center
             )
             
             heading_style = ParagraphStyle(
                 'Heading',
                 parent=styles['Heading2'],
-                fontSize=14,
-                textColor=colors.white,
-                spaceAfter=6,
-                backColor=colors.darkblue,
-                borderWidth=1,
-                borderColor=colors.grey,
-                borderPadding=5,
-                borderRadius=5,
-                alignment=1  # Center alignment
+                fontSize=16,
+                textColor=color_primary_text,
+                spaceAfter=15,
+                alignment=1,  # Center
+                fontName="Helvetica-Bold"
             )
             
             subheading_style = ParagraphStyle(
                 'SubHeading',
                 parent=styles['Heading3'],
                 fontSize=12,
-                textColor=colors.darkblue,
-                spaceAfter=6,
-                borderWidth=0,
-                borderPadding=0,
-                borderColor=colors.grey,
-                borderRadius=0
+                textColor=color_primary_text,
+                spaceBefore=15,
+                spaceAfter=8,
+                fontName="Helvetica-Bold"
             )
             
             normal_style = ParagraphStyle(
                 'Normal',
                 parent=styles['Normal'],
-                fontSize=10,
+                fontSize=10.5,
+                textColor=color_secondary_text,
                 spaceAfter=6,
-                leading=14  # Line spacing
+                leading=15
             )
             
             list_item_style = ParagraphStyle(
                 'ListItem',
                 parent=normal_style,
                 leftIndent=20,
-                firstLineIndent=-15,
-                spaceBefore=2,
-                spaceAfter=2
+                firstLineIndent=-12,
+                spaceBefore=3,
+                spaceAfter=3
             )
-            
-            # Create a gauge chart class
+
+            class Circle(Rect):
+                def __init__(self, cx, cy, r, **kw):
+                    Rect.__init__(self, cx-r, cy-r, 2*r, 2*r, **kw)
+                    self.rx = self.ry = r
+                    
             class GaugeChart(Drawing):
                 def __init__(self, width, height, score, max_score=100, label=""):
                     Drawing.__init__(self, width, height)
                     self.width = width
                     self.height = height
-                    self._score = int(score) if score is not None else 0  # Ensure score is an integer
-                    self._max_score = max_score  # Use _max_score to avoid attribute error
-                    self._label = label  # Use _label instead of label to avoid attribute error
+                    self._score = int(score) if score is not None else 0
+                    self._max_score = max_score
+                    self._label = label
                     
-                    # Determine color based on score percentage
                     score_percent = (self._score / self._max_score) * 100 if self._max_score > 0 else 0
                     if score_percent >= 80:
-                        self._color = colors.green
+                        self._color = colors.HexColor("#10B981") # UI Green
                         self._status = "Excellent"
                     elif score_percent >= 60:
-                        self._color = colors.orange
+                        self._color = colors.HexColor("#F59E0B") # UI Orange
                         self._status = "Good"
                     else:
-                        self._color = colors.red
+                        self._color = colors.HexColor("#EF4444") # UI Red
                         self._status = "Needs Improvement"
                     
                     self._draw()
                 
                 def _draw(self):
-                    # Background
-                    self.add(Rect(0, 0, self.width, self.height, 
-                                 fillColor=colors.white, strokeColor=None))
+                    self.add(Rect(0, 0, self.width, self.height, fillColor=color_bg, strokeColor=None))
                     
-                    # Draw gauge background (arc)
                     center_x = self.width / 2
                     center_y = self.height / 2 - 10
                     radius = min(center_x, center_y) - 10
                     
-                    # Draw the gauge background
                     for i in range(0, 101, 2):
                         angle = math.radians(180 - (i * 1.8))
                         x = center_x + radius * math.cos(angle)
                         y = center_y + radius * math.sin(angle)
-                        
-                        # Determine color for background segments
-                        if i < 60:
-                            segment_color = colors.lightgrey
-                        elif i < 80:
-                            segment_color = colors.lightgrey
-                        else:
-                            segment_color = colors.lightgrey
-                        
-                        # Draw a small line for each segment
+                        segment_color = colors.HexColor("#E5E7EB")
                         line_length = 5
                         end_x = center_x + (radius + line_length) * math.cos(angle)
                         end_y = center_y + (radius + line_length) * math.sin(angle)
-                        
                         self.add(Line(x, y, end_x, end_y, strokeColor=segment_color, strokeWidth=2))
                     
-                    # Draw the colored arc for the score
                     score_angle = math.radians(180 - (self._score * 1.8))
                     score_x = center_x + radius * math.cos(score_angle)
                     score_y = center_y + radius * math.sin(score_angle)
                     
-                    # Draw needle
-                    self.add(Line(center_x, center_y, score_x, score_y, 
-                                 strokeColor=self._color, strokeWidth=3))
-                    
-                    # Draw center circle
-                    self.add(Circle(center_x, center_y, 5, 
-                                   fillColor=self._color, strokeColor=None))
-                    
-                    # Draw score text
-                    self.add(String(center_x, center_y - 25, f"{self._score}",
-                                   fontSize=20, fillColor=self._color, 
-                                   textAnchor='middle', fontName='Helvetica-Bold'))
-                    
-                    # Draw status text
-                    self.add(String(center_x, center_y - 40, self._status,
-                                   fontSize=12, fillColor=colors.black, 
-                                   textAnchor='middle'))
-                    
-                    # Draw label
+                    self.add(Line(center_x, center_y, score_x, score_y, strokeColor=self._color, strokeWidth=3))
+                    self.add(Circle(center_x, center_y, 5, fillColor=self._color, strokeColor=None))
+                    self.add(String(center_x, center_y - 25, f"{self._score}", fontSize=20, fillColor=self._color, textAnchor='middle', fontName='Helvetica-Bold'))
+                    self.add(String(center_x, center_y - 40, self._status, fontSize=12, fillColor=color_primary_text, textAnchor='middle'))
                     if self._label:
-                        self.add(String(center_x, self.height - 15, self._label,
-                                       fontSize=12, fillColor=colors.darkblue, 
-                                       textAnchor='middle', fontName='Helvetica-Bold'))
+                        self.add(String(center_x, self.height - 15, self._label, fontSize=12, fillColor=color_secondary_text, textAnchor='middle', fontName='Helvetica-Bold'))
                     
-                    # Draw scale markers
                     for i in range(0, 101, 20):
                         angle = math.radians(180 - (i * 1.8))
                         x = center_x + (radius - 15) * math.cos(angle)
                         y = center_y + (radius - 15) * math.sin(angle)
-                        
-                        self.add(String(x, y, str(i),
-                                       fontSize=8, fillColor=colors.black, 
-                                       textAnchor='middle'))
+                        self.add(String(x, y, str(i), fontSize=8, fillColor=color_secondary_text, textAnchor='middle'))
             
-            # Create a Circle class for the gauge
-            class Circle(Rect):
-                def __init__(self, cx, cy, r, **kw):
-                    Rect.__init__(self, cx-r, cy-r, 2*r, 2*r, **kw)
-                    self.rx = self.ry = r
-            
-            # Create a combined gauge chart class
-            class CombinedGaugeChart(Drawing):
-                def __init__(self, width, height, resume_score, ats_score, max_score=100):
-                    Drawing.__init__(self, width, height)
-                    self.width = width
-                    self.height = height
-                    self._resume_score = resume_score
-                    self._ats_score = ats_score
-                    self._max_score = max_score
-                    
-                    # Calculate combined score (weighted average)
-                    self._combined_score = int((self._resume_score * 0.6) + (self._ats_score * 0.4))
-                    
-                    # Determine color based on score percentage
-                    if self._combined_score >= 80:
-                        self._color = colors.green
-                        self._status = "Excellent"
-                    elif self._combined_score >= 60:
-                        self._color = colors.orange
-                        self._status = "Good"
-                    else:
-                        self._color = colors.red
-                        self._status = "Needs Improvement"
-                    
-                    self._draw()
-                
-                def _draw(self):
-                    # Background
-                    self.add(Rect(0, 0, self.width, self.height, 
-                                 fillColor=colors.white, strokeColor=None))
-                    
-                    # Draw gauge background (arc)
-                    center_x = self.width / 2
-                    center_y = self.height / 2
-                    radius = min(center_x, center_y) - 20
-                    
-                    # Draw the gauge background
-                    for i in range(0, 101, 2):
-                        angle = math.radians(180 - (i * 1.8))
-                        x = center_x + radius * math.cos(angle)
-                        y = center_y + radius * math.sin(angle)
-                        
-                        # Determine color for background segments
-                        segment_color = colors.lightgrey
-                        
-                        # Draw a small line for each segment
-                        line_length = 5
-                        end_x = center_x + (radius + line_length) * math.cos(angle)
-                        end_y = center_y + (radius + line_length) * math.sin(angle)
-                        
-                        self.add(Line(x, y, end_x, end_y, strokeColor=segment_color, strokeWidth=2))
-                    
-                    # Draw the colored arc for the combined score
-                    score_angle = math.radians(180 - (self._combined_score * 1.8))
-                    score_x = center_x + radius * math.cos(score_angle)
-                    score_y = center_y + radius * math.sin(score_angle)
-                    
-                    # Draw needle
-                    self.add(Line(center_x, center_y, score_x, score_y, 
-                                 strokeColor=self._color, strokeWidth=3))
-                    
-                    # Draw center circle
-                    self.add(Circle(center_x, center_y, 5, 
-                                   fillColor=self._color, strokeColor=None))
-                    
-                    # Draw combined score text
-                    self.add(String(center_x, center_y - 25, f"{self._combined_score}",
-                                   fontSize=24, fillColor=self._color, 
-                                   textAnchor='middle', fontName='Helvetica-Bold'))
-                    
-                    # Draw status text
-                    self.add(String(center_x, center_y - 45, self._status,
-                                   fontSize=12, fillColor=colors.black, 
-                                   textAnchor='middle'))
-                    
-                    # Draw individual scores
-                    self.add(String(center_x - 60, center_y - 70, f"Resume: {self._resume_score}",
-                                   fontSize=10, fillColor=colors.darkblue, 
-                                   textAnchor='middle'))
-                    
-                    self.add(String(center_x + 60, center_y - 70, f"ATS: {self._ats_score}",
-                                   fontSize=10, fillColor=colors.darkblue, 
-                                   textAnchor='middle'))
-                    
-                    # Draw "Overall Score" label
-                    self.add(String(center_x, self.height - 15, "Overall Score",
-                                   fontSize=14, fillColor=colors.darkblue, 
-                                   textAnchor='middle', fontName='Helvetica-Bold'))
-                    
-                    # Draw scale markers
-                    for i in range(0, 101, 20):
-                        angle = math.radians(180 - (i * 1.8))
-                        x = center_x + (radius - 15) * math.cos(angle)
-                        y = center_y + (radius - 15) * math.sin(angle)
-                        
-                        self.add(String(x, y, str(i),
-                                       fontSize=8, fillColor=colors.black, 
-                                       textAnchor='middle'))
-            
-            # Create the content
-            content = []
-            
-            # Add a header with date
-            current_date = datetime.datetime.now().strftime("%B %d, %Y")
-            content.append(Paragraph(f"Resume Analysis Report", title_style))
-            content.append(Paragraph(f"Generated on {current_date}", subtitle_style))
-            content.append(Spacer(1, 0.25*inch))
-            
-            # Format candidate name - if it's just "Candidate", add a number
-            if not candidate_name or candidate_name.lower() == "candidate" or candidate_name.strip() == "":
-                import random
-                candidate_name = f"Candidate_{random.randint(1000, 9999)}"
-            
-            # Add candidate name and job role in a table
-            info_data = [
-                ["Candidate:", candidate_name],
-                ["Target Role:", job_role if job_role else "Not specified"]
-            ]
-            
-            info_table = Table(info_data, colWidths=[1.5*inch, 5*inch])
-            info_table.setStyle(TableStyle([
-                ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
-                ('FONTSIZE', (0, 0), (-1, -1), 12),
-                ('TEXTCOLOR', (0, 0), (0, -1), colors.darkblue),
-                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
-            ]))
-            
-            content.append(info_table)
-            content.append(Spacer(1, 0.25*inch))
-            
-            # Analysis Content
+            # Extract basic info
             analysis_text = analysis_result.get("full_response", "")
-            
-            # Extract key sections for the executive summary
-            strengths = analysis_result.get("strengths", [])
-            weaknesses = analysis_result.get("weaknesses", [])
-            
-            # If strengths and weaknesses are not in the structured data, try to extract from text
-            if not strengths:
-                if "## Key Strengths" in analysis_text:
-                    strengths_section = analysis_text.split("## Key Strengths")[1].split("##")[0].strip()
-                    strengths = [clean_markdown(s.strip().replace("- ", "").replace("* ", "").replace("• ", "")) 
-                                for s in strengths_section.split("\n") 
-                                if s.strip() and (s.strip().startswith("-") or s.strip().startswith("*") or s.strip().startswith("•"))]
-                
-                # Try another pattern for strengths
-                if not strengths and "Key Strengths" in analysis_text:
-                    strengths_section = analysis_text.split("Key Strengths")[1]
-                    if "Areas for Improvement" in strengths_section:
-                        strengths_section = strengths_section.split("Areas for Improvement")[0]
-                    
-                    # Extract lines that look like list items
-                    for line in strengths_section.split("\n"):
-                        line = line.strip()
-                        if line and (line.startswith("-") or line.startswith("*") or line.startswith("•")):
-                            strengths.append(clean_markdown(line.replace("- ", "").replace("* ", "").replace("• ", "")))
-                        elif line and ":" in line and not line.startswith("#"):
-                            strengths.append(clean_markdown(line))
-
-            if not weaknesses:
-                if "## Areas for Improvement" in analysis_text:
-                    weaknesses_section = analysis_text.split("## Areas for Improvement")[1].split("##")[0].strip()
-                    weaknesses = [clean_markdown(w.strip().replace("- ", "").replace("* ", "").replace("• ", "")) 
-                                 for w in weaknesses_section.split("\n") 
-                                 if w.strip() and (w.strip().startswith("-") or w.strip().startswith("*") or w.strip().startswith("•"))]
-                
-                # Try another pattern for weaknesses
-                if not weaknesses and "Areas for Improvement" in analysis_text:
-                    weaknesses_section = analysis_text.split("Areas for Improvement")[1]
-                    if "##" in weaknesses_section:
-                        weaknesses_section = weaknesses_section.split("##")[0]
-                    
-                    # Extract lines that look like list items
-                    for line in weaknesses_section.split("\n"):
-                        line = line.strip()
-                        if line and (line.startswith("-") or line.startswith("*") or line.startswith("•")):
-                            weaknesses.append(clean_markdown(line.replace("- ", "").replace("* ", "").replace("• ", "")))
-                        elif line and ":" in line and not line.startswith("#"):
-                            weaknesses.append(clean_markdown(line))
-            
-            # Extract scores
             resume_score = analysis_result.get("score", 0)
             if resume_score == 0:
-                # Try to get from resume_score
                 resume_score = analysis_result.get("resume_score", 0)
-                
-                # If still 0, try to extract from the analysis text
                 if resume_score == 0 and "Resume Score:" in analysis_text:
                     score_match = re.search(r'Resume Score:\s*(\d{1,3})/100', analysis_text)
                     if score_match:
                         resume_score = int(score_match.group(1))
                     else:
-                        # Try another pattern
                         score_match = re.search(r'\bResume Score:\s*(\d{1,3})\b', analysis_text)
                         if score_match:
                             resume_score = int(score_match.group(1))
-                        else:
-                            # Try to find any number after "Resume Score:"
-                            score_section = analysis_text.split("Resume Score:")[1].split("\n")[0].strip()
-                            score_match = re.search(r'\b(\d{1,3})\b', score_section)
-                            if score_match:
-                                resume_score = int(score_match.group(1))
 
-            # Ensure resume_score is a valid integer
             resume_score = int(resume_score) if resume_score else 0
-            resume_score = max(0, min(resume_score, 100))  # Ensure it's between 0 and 100
-
-            ats_score = analysis_result.get("ats_score", 0)
-            model_used = analysis_result.get("model_used", "AI")
-
-            # Add model used information
-            model_data = [["Analysis performed by:",model_used]]
-            model_table = Table(model_data, colWidths=[1.9*inch, 5*inch])
-            model_table.setStyle(TableStyle([
-                ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
-                ('FONTSIZE', (0, 0), (-1, -1), 12),
-                ('TEXTCOLOR', (0, 0), (0, -1), colors.darkblue),
-                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
-            ]))
-
-            content.append(model_table)
-            content.append(Spacer(1, 0.25*inch))
-
-            # Add score gauges
-            content.append(Paragraph("Resume Evaluation", heading_style))
-            content.append(Spacer(1, 0.1*inch))
-
-            # Create a table with the gauge
-            score_table_data = [
-                ["Resume Score"],
-                [GaugeChart(width=300, height=200, score=resume_score, max_score=100, label="Resume Score")]
+            resume_score = max(0, min(resume_score, 100))
+            
+            content = []
+            
+            # Header
+            current_date = datetime.datetime.now().strftime("%B %d, %Y")
+            content.append(Paragraph("Resume Analysis Report", title_style))
+            content.append(Paragraph(f"Generated on {current_date}", subtitle_style))
+            
+            # Summary Card (Target Role & Score)
+            if not candidate_name or candidate_name.lower() == "candidate" or candidate_name.strip() == "":
+                import random
+                candidate_name = f"Candidate_{random.randint(1000, 9999)}"
+                
+            info_text = f"<b>Target Role:</b> {job_role if job_role else 'Not specified'}"
+            score_text = f"<b>Overall Resume Score:</b> {resume_score}/100"
+            
+            card_info_data = [
+                [
+                    Paragraph(info_text, normal_style),
+                    Paragraph(score_text, normal_style)
+                ]
             ]
-            score_table = Table(score_table_data, colWidths=[6*inch])
-            score_table.setStyle(TableStyle([
+            
+            card_info_table = Table(card_info_data, colWidths=[3.2*inch, 3.2*inch])
+            card_info_table.setStyle(TableStyle([
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ]))
+            
+            # Evaluation Gauge
+            evaluation_heading = Paragraph("Resume Evaluation", heading_style)
+            score_gauge = GaugeChart(width=300, height=180, score=resume_score, max_score=100, label="")
+            
+            # Card
+            card_data = [
+                [card_info_table],
+                [Spacer(1, 0.05*inch)],
+                [evaluation_heading],
+                [Spacer(1, 0.05*inch)],
+                [score_gauge]
+            ]
+            
+            summary_card = Table(card_data, colWidths=[6.6*inch])
+            summary_card.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, -1), color_bg), 
+                ('BOX', (0, 0), (-1, -1), 1, color_border),
+                ('TOPPADDING', (0, 0), (-1, -1), 15),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+                ('LEFTPADDING', (0, 0), (-1, -1), 15),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 15),
                 ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
                 ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                ('FONTNAME', (0, 0), (0, 0), 'Helvetica-Bold'),
-                ('FONTSIZE', (0, 0), (0, 0), 14),
-                ('TEXTCOLOR', (0, 0), (0, 0), colors.darkblue),
-                ('BOTTOMPADDING', (0, 0), (0, 0), 10),
             ]))
-
-            content.append(score_table)
-            content.append(Spacer(1, 0.25*inch))
-
-            # Add Executive Summary section
-            content.append(Paragraph("Executive Summary", heading_style))
-            content.append(Spacer(1, 0.1*inch))
-
-            # Extract overall assessment
-            overall_assessment = ""
-            if "## Overall Assessment" in analysis_text:
-                overall_section = analysis_text.split("## Overall Assessment")[1].split("##")[0].strip()
-                overall_assessment = clean_markdown(overall_section)
-
-            content.append(Paragraph(overall_assessment, normal_style))
-            content.append(Spacer(1, 0.2*inch))
-
-            # Key Strengths and Areas for Improvement section
-            content.append(Paragraph("Key Strengths and Areas for Improvement", subheading_style))
-            content.append(Spacer(1, 0.1*inch))
-
-            if strengths or weaknesses:
-                # Create data for strengths and weaknesses
-                sw_data = [["Key Strengths", "Areas for Improvement"]]
-                
-                # Get max length of strengths and weaknesses
-                max_len = max(len(strengths), len(weaknesses), 1)
-                
-                for i in range(max_len):
-                    strength = f"• {clean_markdown(strengths[i])}" if i < len(strengths) else ""
-                    weakness = f"• {clean_markdown(weaknesses[i])}" if i < len(weaknesses) else ""
-                    sw_data.append([
-                        Paragraph(strength, list_item_style) if strength else "",
-                        Paragraph(weakness, list_item_style) if weakness else ""
-                    ])
-                
-                sw_table = Table(sw_data, colWidths=[3*inch, 3*inch])
-                sw_table.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (0, 0), colors.lightgreen),
-                    ('BACKGROUND', (1, 0), (1, 0), colors.salmon),
-                    ('TEXTCOLOR', (0, 0), (1, 0), colors.black),
-                    ('ALIGN', (0, 0), (1, 0), 'CENTER'),
-                    ('FONTNAME', (0, 0), (1, 0), 'Helvetica-Bold'),
-                    ('FONTSIZE', (0, 0), (1, 0), 12),
-                    ('BOTTOMPADDING', (0, 0), (1, 0), 10),
-                    ('GRID', (0, 0), (1, -1), 1, colors.black),
-                    ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-                ]))
-                
-                content.append(sw_table)
-            else:
-                # Add empty strengths and weaknesses with a message
-                empty_data = [
-                    ["Key Strengths", "Areas for Improvement"],
-                    [
-                        Paragraph("No specific strengths identified in the analysis.", normal_style),
-                        Paragraph("No specific areas for improvement identified in the analysis.", normal_style)
-                    ]
-                ]
-                empty_table = Table(empty_data, colWidths=[3*inch, 3*inch])
-                empty_table.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (0, 0), colors.lightgreen),
-                    ('BACKGROUND', (1, 0), (1, 0), colors.salmon),
-                    ('TEXTCOLOR', (0, 0), (1, 0), colors.black),
-                    ('ALIGN', (0, 0), (1, 0), 'CENTER'),
-                    ('FONTNAME', (0, 0), (1, 0), 'Helvetica-Bold'),
-                    ('FONTSIZE', (0, 0), (1, 0), 12),
-                    ('BOTTOMPADDING', (0, 0), (1, 0), 10),
-                    ('GRID', (0, 0), (1, -1), 1, colors.black),
-                    ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-                ]))
-                
-                content.append(empty_table)
-
-            content.append(Spacer(1, 0.25*inch))
+            content.append(summary_card)
+            content.append(Spacer(1, 0.3*inch))
             
-            # Add Detailed Analysis section
-            content.append(Paragraph("Detailed Analysis", heading_style))
-            content.append(Spacer(1, 0.1*inch))
-            
-            # Parse the markdown-like content
+            # Iterate through the sections linearly to match the web app
             sections = analysis_text.split("##")
-            
-            # Define sections to include in detailed analysis
-            detailed_sections = [
-                "Professional Profile Analysis",
-                "Skills Analysis",
-                "Experience Analysis",
-                "Education Analysis",
-                "ATS Optimization Assessment",
-                "Role Alignment Analysis",
-                "Job Match Analysis"
-            ]
             
             for section in sections:
                 if not section.strip():
                     continue
-                
-                # Extract section title and content
+                    
                 lines = section.strip().split("\n")
                 section_title = lines[0].strip()
                 
-                # Skip sections we don't want in the detailed analysis
-                if section_title not in detailed_sections and section_title != "Overall Assessment":
+                # We skip Recommended Courses and Resume Score as they are not main cards usually or score is already up top
+                if section_title in ["Recommended Courses/Certifications", "Recommended Courses", "Resume Score"]:
                     continue
-                
-                # Skip Overall Assessment as we've already included it
-                if section_title == "Overall Assessment":
-                    continue
-                
+                    
                 section_content = "\n".join(lines[1:]).strip()
-                
-                # Add section title
-                content.append(Paragraph(section_title, subheading_style))
-                content.append(Spacer(1, 0.1*inch))
-                
-                # Process content based on section
-                if section_title == "Skills Analysis":
-                    # Extract current and missing skills
-                    current_skills = []
-                    missing_skills = []
+                if not section_content:
+                    continue
                     
-                    if "Current Skills" in section_content:
-                        current_part = section_content.split("Current Skills")[1]
-                        if "Missing Skills" in current_part:
-                            current_part = current_part.split("Missing Skills")[0]
+                # Create a card for this section
+                card_content = []
+                
+                # Add Header
+                card_content.append(Paragraph(section_title, heading_style))
+                
+                # Add horizontal line (simulated by a narrow table)
+                line_data = [[""]]
+                line_table = Table(line_data, colWidths=[6.8*inch], rowHeights=[2])
+                line_table.setStyle(TableStyle([
+                    ('BACKGROUND', (0,0), (0,0), color_border),
+                    ('TOPPADDING', (0,0), (0,0), 0),
+                    ('BOTTOMPADDING', (0,0), (0,0), 0),
+                ]))
+                card_content.append(line_table)
+                card_content.append(Spacer(1, 0.15*inch))
+                
+                # Process lines
+                current_subheading = None
+                current_bullets = []
+                
+                paragraphs = section_content.split("\n")
+                
+                # Helper to flush bullets
+                def flush_bullets(card_content, subheading, bullets):
+                    elements = []
+                    if subheading:
+                        elements.append(Paragraph(clean_markdown(subheading), subheading_style))
+                    for b in bullets:
+                        # Clean markdown but preserve the bullet character
+                        b_clean = clean_markdown(b.strip()[1:].strip())
+                        elements.append(Paragraph(f"• {b_clean}", list_item_style))
+                    if elements:
+                        card_content.append(KeepTogether(elements))
+                
+                for para in paragraphs:
+                    if not para.strip():
+                        continue
                         
-                        for line in current_part.split("\n"):
-                            if line.strip() and ("-" in line or "*" in line or "•" in line):
-                                skill = line.replace("-", "").replace("*", "").replace("•", "").strip()
-                                if skill:
-                                    current_skills.append(skill)
-                    
-                    if "Missing Skills" in section_content:
-                        missing_part = section_content.split("Missing Skills")[1]
-                        for line in missing_part.split("\n"):
-                            if line.strip() and ("-" in line or "*" in line or "•" in line):
-                                skill = line.replace("-", "").replace("*", "").replace("•", "").strip()
-                                if skill:
-                                    missing_skills.append(skill)
-                    
-                    # Create skills table with better formatting
-                    if current_skills or missing_skills:
-                        # Create paragraphs for each skill to ensure proper wrapping
-                        current_skill_paragraphs = [Paragraph(skill, normal_style) for skill in current_skills]
-                        missing_skill_paragraphs = [Paragraph(skill, normal_style) for skill in missing_skills]
+                    # Check if it's a subheading (either the ◈/❖ format or already transformed to - Heading:)
+                    if re.match(r'^[◈❖].*[◈❖]$', para.strip()) or re.match(r'^-\s+.*:$', para.strip()):
+                        # Flush previous subheading and bullets
+                        flush_bullets(card_content, current_subheading, current_bullets)
+                        current_subheading = para.strip()
+                        current_bullets = []
+                    # Check if it's a bullet
+                    elif para.strip().startswith("-") or para.strip().startswith("*") or para.strip().startswith("•"):
+                        current_bullets.append(para)
+                    else:
+                        # Regular paragraph
+                        # Flush pending bullets first
+                        flush_bullets(card_content, current_subheading, current_bullets)
+                        current_subheading = None
+                        current_bullets = []
+                        card_content.append(Paragraph(clean_markdown(para), normal_style))
+                        card_content.append(Spacer(1, 0.05*inch))
                         
-                        # Make sure both lists have the same length
-                        max_len = max(len(current_skill_paragraphs), len(missing_skill_paragraphs))
-                        current_skill_paragraphs.extend([Paragraph("", normal_style)] * (max_len - len(current_skill_paragraphs)))
-                        missing_skill_paragraphs.extend([Paragraph("", normal_style)] * (max_len - len(missing_skill_paragraphs)))
-                        
-                        # Create data for the table
-                        data = [["Current Skills", "Missing Skills"]]
-                        for i in range(max_len):
-                            data.append([current_skill_paragraphs[i], missing_skill_paragraphs[i]])
-                        
-                        # Create the table with fixed column widths
-                        table = Table(data, colWidths=[3*inch, 3*inch])
-                        table.setStyle(TableStyle([
-                            ('BACKGROUND', (0, 0), (1, 0), colors.lightgreen),
-                            ('TEXTCOLOR', (0, 0), (1, 0), colors.black),
-                            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-                            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-                            ('GRID', (0, 0), (-1, -1), 1, colors.black),
-                            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-                            ('LEFTPADDING', (0, 0), (-1, -1), 10),
-                            ('RIGHTPADDING', (0, 0), (-1, -1), 10),
-                        ]))
-                        
-                        content.append(table)
-                    
-                    # We no longer need to add skill proficiency outside the table
-                    # as it's now included in the table itself
-                elif section_title == "ATS Optimization Assessment":
-                    # Special handling for ATS Optimization Assessment
-                    ats_score_line = ""
-                    ats_content = []
-                    
-                    # Extract ATS score if present
-                    for line in section_content.split("\n"):
-                        if "ATS Score:" in line:
-                            ats_score_line = clean_markdown(line)
-                        elif line.strip():
-                            # Check if it's a list item
-                            if line.strip().startswith("-") or line.strip().startswith("*") or line.strip().startswith("•"):
-                                ats_content.append("• " + clean_markdown(line.strip()[1:].strip()))
-                            else:
-                                ats_content.append(clean_markdown(line))
-                    
-                    # Add ATS score line if found
-                    if ats_score_line:
-                        content.append(Paragraph(ats_score_line, normal_style))
-                        content.append(Spacer(1, 0.1*inch))
-                    
-                    # Add the rest of the ATS content
-                    for para in ats_content:
-                        if para.startswith("• "):
-                            content.append(Paragraph(para, list_item_style))
-                        else:
-                            content.append(Paragraph(para, normal_style))
-                else:
-                    # Process regular paragraphs
-                    paragraphs = section_content.split("\n")
-                    for para in paragraphs:
-                        if para.strip():
-                            # Check if it's a list item
-                            if para.strip().startswith("-") or para.strip().startswith("*") or para.strip().startswith("•"):
-                                para = "• " + clean_markdown(para.strip()[1:].strip())
-                                content.append(Paragraph(para, list_item_style))
-                            else:
-                                content.append(Paragraph(clean_markdown(para), normal_style))
+                # Flush remaining
+                flush_bullets(card_content, current_subheading, current_bullets)
                 
-                content.append(Spacer(1, 0.2*inch))
-            
-            # Add course recommendations
-            course_recommendations = []
-            
-            # Try to get course recommendations from different sources
-            if "suggestions" in analysis_result:
-                course_recommendations = analysis_result.get("suggestions", [])
-            
-            # If still no recommendations, try to extract from text
-            if not course_recommendations and "## Recommended Courses" in analysis_text:
-                recommendations_section = analysis_text.split("## Recommended Courses")[1].split("##")[0].strip()
-                course_recommendations = [clean_markdown(r.strip().replace("- ", "").replace("* ", "").replace("• ", "")) 
-                              for r in recommendations_section.split("\n") 
-                              if r.strip() and (r.strip().startswith("-") or r.strip().startswith("*") or r.strip().startswith("•"))]
-            
-            # Try another pattern for course recommendations
-            if not course_recommendations and "Recommended Courses" in analysis_text:
-                recommendations_section = analysis_text.split("Recommended Courses")[1]
-                if "##" in recommendations_section:
-                    recommendations_section = recommendations_section.split("##")[0]
-                
-                # Extract lines that look like list items
-                for line in recommendations_section.split("\n"):
-                    line = line.strip()
-                    if line and ":" in line and not line.startswith("#"):
-                        course_recommendations.append(clean_markdown(line))
-            
-            content.append(Paragraph("Recommended Courses & Certifications", subheading_style))
-            
-            if course_recommendations:
-                # Create a table for course recommendations with better formatting
-                course_data = [["Recommended Courses & Certifications"]]  # Add header row
-                
-                for course in course_recommendations:
-                    # Clean the course text and ensure it doesn't have any markdown formatting
-                    cleaned_course = clean_markdown(course)
-                    course_data.append([Paragraph(f"• {cleaned_course}", list_item_style)])
-                
-                course_table = Table(course_data, colWidths=[6*inch])
-                course_table.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (0, 0), colors.lightblue),
-                    ('TEXTCOLOR', (0, 0), (0, 0), colors.black),
-                    ('ALIGN', (0, 0), (0, 0), 'CENTER'),  # Center the header
-                    ('ALIGN', (0, 1), (0, -1), 'LEFT'),   # Left-align the content
-                    ('FONTNAME', (0, 0), (0, 0), 'Helvetica-Bold'),
-                    ('FONTSIZE', (0, 0), (0, 0), 12),
-                    ('BOTTOMPADDING', (0, 0), (0, 0), 10),
-                    ('GRID', (0, 0), (0, -1), 1, colors.black),
-                    ('VALIGN', (0, 0), (0, -1), 'TOP'),
+                # Wrap the entire section in a Table to act as a card border
+                card_wrapper_data = [[card_content]]
+                card_wrapper = Table(card_wrapper_data, colWidths=[7.3*inch])
+                card_wrapper.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, -1), color_bg),
+                    ('BOX', (0, 0), (-1, -1), 1, color_border),
+                    ('TOPPADDING', (0, 0), (-1, -1), 20),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 20),
+                    ('LEFTPADDING', (0, 0), (-1, -1), 20),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 20),
+                    ('VALIGN', (0, 0), (-1, -1), 'TOP'),
                 ]))
                 
-                content.append(course_table)
-            else:
-                # If still no recommendations, add a text section instead of generic courses
-                content.append(Paragraph("Based on your resume and target role, consider the following types of courses and certifications:", normal_style))
-                content.append(Spacer(1, 0.1*inch))
+                content.append(card_wrapper)
+                content.append(Spacer(1, 0.25*inch))
                 
-                # Add role-specific recommendations based on job_role
-                role_specific_courses = []
-                if "data" in job_role.lower() or "scientist" in job_role.lower() or "analyst" in job_role.lower():
-                    role_specific_courses = [
-                        "Data Science Specialization (Coursera/edX)",
-                        "Machine Learning (Coursera/edX)",
-                        "Deep Learning Specialization (Coursera)",
-                        "Big Data Technologies (Cloud Provider Certifications)",
-                        "Statistical Modeling and Inference",
-                        "Data Visualization with Tableau/Power BI"
-                    ]
-                elif "developer" in job_role.lower() or "engineer" in job_role.lower() or "programming" in job_role.lower():
-                    role_specific_courses = [
-                        "Full Stack Web Development (Udemy/Coursera)",
-                        "Cloud Certifications (AWS/Azure/GCP)",
-                        "DevOps and CI/CD Pipelines",
-                        "Software Architecture and Design Patterns",
-                        "Agile and Scrum Methodologies",
-                        "Mobile App Development"
-                    ]
-                elif "security" in job_role.lower() or "cyber" in job_role.lower():
-                    role_specific_courses = [
-                        "Certified Information Systems Security Professional (CISSP)",
-                        "Certified Ethical Hacker (CEH)",
-                        "CompTIA Security+",
-                        "Offensive Security Certified Professional (OSCP)",
-                        "Cloud Security Certifications",
-                        "Security Operations and Incident Response"
-                    ]
-                else:
-                    # Generic professional development courses
-                    role_specific_courses = [
-                        "LinkedIn Learning - Professional Skills Development",
-                        "Coursera - Career Development Specialization",
-                        "Udemy - Job Interview Skills Training",
-                        "Project Management Professional (PMP)",
-                        "Leadership and Management Skills",
-                        "Technical Writing and Communication"
-                    ]
-                
-                # Create a table for role-specific courses
-                course_data = []
-                for course in role_specific_courses:
-                    course_data.append([Paragraph(f"• {clean_markdown(course)}", list_item_style)])
-                
-                course_table = Table(course_data, colWidths=[6*inch])
-                course_table.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (0, 0), colors.lightblue),
-                    ('TEXTCOLOR', (0, 0), (0, 0), colors.black),
-                    ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-                    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica'),
-                    ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
-                    ('GRID', (0, 0), (-1, -1), 1, colors.black),
-                ]))
-                
-                content.append(course_table)
-            
-            content.append(Spacer(1, 0.2*inch))
-            
-            # Add footer with page numbers
+            # Footer
             def add_page_number(canvas, doc):
                 canvas.saveState()
                 canvas.setFont('Helvetica', 9)
+                canvas.setFillColor(color_secondary_text)
                 page_num = canvas.getPageNumber()
                 text = f"Page {page_num}"
-                canvas.drawRightString(7.5*inch, 0.25*inch, text)
-                
-                # Add generation date at the bottom
-                canvas.setFont('Helvetica', 9)
-                date_text = f"Generated on: {datetime.datetime.now().strftime('%B %d, %Y')}"
-                canvas.drawString(0.5*inch, 0.25*inch, date_text)
-                
+                canvas.drawRightString(7.5*inch, 0.3*inch, text)
+                canvas.drawString(0.5*inch, 0.3*inch, f"Generated on: {datetime.datetime.now().strftime('%B %d, %Y')}")
                 canvas.restoreState()
-            
-            # Build the PDF
+                
             doc.build(content, onFirstPage=add_page_number, onLaterPages=add_page_number)
             
-            # Get the PDF from the buffer
             buffer.seek(0)
             return buffer
-        
+            
         except Exception as e:
-            st.error(f"Error generating simple PDF report: {str(e)}")
+            import streamlit as st
             import traceback
+            st.error(f"Error generating PDF report: {str(e)}")
             st.code(traceback.format_exc())
             return None
-            
+
     def extract_skills_from_analysis(self, analysis_text):
         """Extract skills from the analysis text"""
         skills = []
