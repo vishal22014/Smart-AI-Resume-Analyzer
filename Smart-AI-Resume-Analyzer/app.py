@@ -6,6 +6,7 @@ import re
 from PIL import Image
 
 from datetime import datetime
+import os
 from ui_components import (
     apply_modern_styles, hero_section, feature_card,
     page_header, render_analytics_section, render_activity_section,
@@ -102,9 +103,15 @@ class ResumeApp:
         # Initialize database
         init_database()
 
-        # Load external CSS
-        with open('style/style.css') as f:
-            st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
+        # Load external CSS dynamically
+        BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+        css_path = os.path.join(BASE_DIR, 'style', 'style.css')
+        if not os.path.exists(css_path):
+            css_path = os.path.join(os.getcwd(), 'style', 'style.css')
+
+        if os.path.exists(css_path):
+            with open(css_path, 'r', encoding='utf-8') as f:
+                st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
 
         # Load Google Fonts
         st.markdown("""
@@ -138,7 +145,12 @@ class ResumeApp:
     def load_image(self, image_name):
         """Load image from static directory"""
         try:
-            image_path = f"c:/Users/shree/Downloads/smart-resume-ai/{image_name}"
+            BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+            image_path = os.path.join(BASE_DIR, image_name)
+            if not os.path.exists(image_path):
+                image_path = os.path.join(BASE_DIR, 'assets', image_name)
+            if not os.path.exists(image_path):
+                return None
             with open(image_path, "rb") as f:
                 image_bytes = f.read()
             encoded = base64.b64encode(image_bytes).decode()

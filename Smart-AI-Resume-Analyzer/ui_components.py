@@ -2,9 +2,15 @@ import streamlit as st
 
 def apply_modern_styles():
     """Apply modern styles by loading the CSS file"""
-    # Styles are loaded from style.css in app.py
-    with open('style/style.css') as f:
-        st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
+    import os
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    css_path = os.path.join(BASE_DIR, 'style', 'style.css')
+    if not os.path.exists(css_path):
+        css_path = os.path.join(os.getcwd(), 'style', 'style.css')
+
+    if os.path.exists(css_path):
+        with open(css_path, 'r', encoding='utf-8') as f:
+            st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
     
     # Inject specific override for Sidebar to ensure it takes precedence
     # Also inject critical global button styles here to bypass caching issues

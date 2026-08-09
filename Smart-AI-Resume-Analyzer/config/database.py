@@ -1,9 +1,12 @@
 import sqlite3
+import os
 from datetime import datetime
 
 def get_database_connection():
     """Create and return a database connection"""
-    conn = sqlite3.connect('resume_data.db')
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    db_path = os.path.join(BASE_DIR, 'resume_data.db')
+    conn = sqlite3.connect(db_path)
     return conn
 
 def init_database():
